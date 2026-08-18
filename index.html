@@ -25,7 +25,7 @@
     font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
     -webkit-font-smoothing:antialiased;
   }
-  .app{max-width:1180px; margin:0 auto; padding:24px 20px 80px;}
+  .app{max-width:1640px; margin:0 auto; padding:24px 20px 80px;}
   header.top{
     background:linear-gradient(135deg, var(--green-900), var(--green-700));
     color:#fff; border-radius:14px; padding:28px 30px; margin-bottom:22px;
@@ -96,12 +96,15 @@
   .count-label{font-size:12.5px; color:var(--muted); margin-left:auto; white-space:nowrap;}
 
   .table-wrap{overflow:auto; max-height:520px; border:1px solid var(--line); border-radius:8px;}
-  table{border-collapse:collapse; width:100%; font-size:12.5px;}
+  table{border-collapse:collapse; table-layout:fixed; font-size:12.5px;}
   thead th{
     position:sticky; top:0; background:var(--green-900); color:#fff; text-align:left;
-    padding:9px 10px; font-weight:700; white-space:nowrap; z-index:1;
+    padding:9px 10px; font-weight:700; white-space:normal; word-break:break-word; z-index:1;
   }
-  tbody td{padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tbody td{
+    padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top;
+    white-space:normal; word-break:break-word; overflow-wrap:anywhere;
+  }
   tbody tr:nth-child(even){background:#FAFBF9;}
   tbody tr:hover{background:var(--green-100);}
 
@@ -137,7 +140,7 @@
     <div class="brand-mark">CENAA</div>
     <div>
       <h1>Análise de Outliers &amp; Validação Agronômica</h1>
-      <p>Envie laudos de solo (.xlsx) no padrão CENAA — cada arquivo é tratado como um cliente/lote. A ferramenta detecta outliers estatísticos (IQR + Z-modificado), checa a coerência dos cálculos do laudo, avalia adequação nutricional (Cerrado) e diagnostica a causa raiz de outliers em atributos derivados. Tudo roda localmente no seu navegador — nenhum arquivo é enviado a um servidor.</p>
+      <p>Envie laudos de solo (.xlsx) no padrão CENAA — cada arquivo é tratado como um cliente/lote. A ferramenta detecta outliers estatísticos (IQR + Z-modificado), checa a coerência dos cálculos do laudo, avalia adequação nutricional (Cerrado), alerta inversões na ordem de profundidade e diagnostica a causa raiz de outliers em atributos derivados. Tudo roda localmente no seu navegador — nenhum arquivo é enviado a um servidor.</p>
     </div>
   </header>
 
@@ -145,7 +148,7 @@
     <summary>Como funciona a análise (metodologia)</summary>
     <div class="body">
       <h4>1. Outliers estatísticos</h4>
-      Para cada combinação Cliente/Lote × Profundidade × Atributo, os valores são comparados dentro do próprio grupo. Método IQR (limites Q1−1,5×IQR / Q3+1,5×IQR para "moderado", ×3 para "extremo") combinado com Z-score modificado por MAD (mais robusto em grupos pequenos; |Z|&gt;3,5 sinaliza outlier). A aba de outliers traz a mediana do próprio grupo e a média geral da mesma profundidade (todos os clientes) lado a lado para contexto.
+      Para cada combinação Cliente/Lote × Profundidade × Atributo (grupos com 5 ou mais amostras), os valores são comparados dentro do próprio grupo. Método IQR (limites Q1−2,0×IQR / Q3+2,0×IQR para "moderado", ×4,0 para "extremo") combinado com Z-score modificado por MAD (mais robusto em grupos pequenos; |Z|&gt;4,0 sinaliza outlier). A aba de outliers traz a mediana do próprio grupo e a média geral da mesma profundidade (todos os clientes) lado a lado para contexto.
 
       <h4>2. Coerência de cálculo</h4>
       Verifica se os números do próprio laudo batem entre si: Ca+Mg reportado vs. soma de Ca e Mg; T (CTC) vs. soma de bases + H+Al (testando as duas convenções usadas pelos laboratórios, com e sem Na); V% e Sat.Al% recalculados; frações individuais e soma da CTC; razões Ca/Mg, Ca/K, Mg/K; fator de conversão de K; valores negativos; ΔpH água-CaCl2; combinações V%×pH incoerentes.
@@ -153,7 +156,10 @@
       <h4>3. Adequação nutricional (Cerrado)</h4>
       Independente de comparação com o resto do lote — testa se o valor está na faixa agronomicamente adequada usando classes de Sousa &amp; Lobato (2002, Embrapa Cerrados): Mg trocável (baixo &lt;0,5, muito baixo &lt;0,15 cmolc/dm³), Ca trocável (baixo &lt;1,5, muito baixo &lt;0,5 cmolc/dm³), saturação de Mg na CTC (baixa &lt;8%, muito baixa &lt;5%) e razão Ca/Mg (desequilibrada &gt;10, muito desequilibrada &gt;15). Essa categoria captura deficiências <em>sistêmicas</em> que afetam o lote inteiro — casos que o teste de outlier por grupo não pega, pois não existe "outlier relativo" quando todo o lote está baixo.
 
-      <h4>4. Diagnóstico de causa raiz (outliers de atributos derivados)</h4>
+      <h4>4. Inversão de profundidade (tópico separado)</h4>
+      Aplicado apenas a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T. Diferente das demais checagens, esta compara o <strong>valor efetivamente reportado</strong> (não uma mediana ou agregado) de duas amostras do <strong>mesmo ponto de amostragem</strong> — o campo "Id" do laudo identifica o ponto e se repete entre as profundidades desse ponto, enquanto "Lab" é o código específico de cada amostra. Esses atributos tendem a decrescer com a profundidade (0-10 &gt; 10-20 &gt; 20-40 cm), refletindo o histórico de calagem, adubação e matéria orgânica acumulados na superfície; a ferramenta alerta quando essa ordem é quebrada num mesmo ponto. Fica numa aba própria, separada das inconsistências agronômicas.
+
+      <h4>5. Diagnóstico de causa raiz (outliers de atributos derivados)</h4>
       Atributos como T, V%, Sat.Al%, Ca/CTC%, Mg/CTC%, K/CTC%, H+Al/CTC%, Ca/Mg, Ca/K e Mg/K são <strong>calculados</strong> a partir de outros — nunca devem ser corrigidos isoladamente, pois isso quebra a rastreabilidade. Para cada outlier nesses atributos, a ferramenta cruza automaticamente: os componentes primários também são outliers? A fórmula bate com o recálculo? O resultado classifica cada caso como <em>Atributo primário</em>, <em>Possível erro de cálculo/digitação</em> (seguro corrigir — regerar a célula pela fórmula), <em>Outlier herdado de componente</em> (tratar o componente, não a razão) ou <em>Outlier real de relação</em> (não editar — sinal agronômico genuíno).
 
       <h4>Requisitos do arquivo</h4>
@@ -181,11 +187,13 @@
       <button class="tab-btn active" data-tab="resumo">Resumo por Cliente</button>
       <button class="tab-btn" data-tab="outliers">Outliers Estatísticos</button>
       <button class="tab-btn" data-tab="agro">Inconsistências Agronômicas</button>
+      <button class="tab-btn" data-tab="profundidade">Inversão de Profundidade</button>
       <button id="downloadBtn" class="btn-secondary" style="margin-left:auto">&#8595; Baixar Excel completo</button>
     </div>
     <div class="tab-panel" id="panel-resumo"></div>
     <div class="tab-panel" id="panel-outliers" hidden></div>
     <div class="tab-panel" id="panel-agro" hidden></div>
+    <div class="tab-panel" id="panel-profundidade" hidden></div>
   </section>
 
   <footer>Processamento 100% local no navegador — os arquivos enviados não saem do seu computador.</footer>
@@ -300,16 +308,21 @@
   // ============================================================
   // 2) OUTLIERS ESTATÍSTICOS
   // ============================================================
+  const IQR_MULT_MILD = 2.0;
+  const IQR_MULT_EXT = 4.0;
+  const MAD_THRESHOLD = 4.0;
+  const MIN_GROUP_SIZE = 5;
+
   function detectOutliers(allRows, activeAttrs){
     const outliers=[];
     const groups = groupBy(allRows, r=>`${r.Arquivo}|||${r.Profundidade}`);
     for(const groupRows of groups.values()){
       for(const attr of activeAttrs){
         const pairs = groupRows.filter(r=>isNum(r[attr])).map(r=>({v:r[attr], row:r}));
-        if(pairs.length<3) continue;
+        if(pairs.length<MIN_GROUP_SIZE) continue;
         const sorted = pairs.map(p=>p.v).slice().sort((a,b)=>a-b);
         const q1=quantileSorted(sorted,0.25), q3=quantileSorted(sorted,0.75), iqr=q3-q1;
-        const lowMild=q1-1.5*iqr, highMild=q3+1.5*iqr, lowExt=q1-3*iqr, highExt=q3+3*iqr;
+        const lowMild=q1-IQR_MULT_MILD*iqr, highMild=q3+IQR_MULT_MILD*iqr, lowExt=q1-IQR_MULT_EXT*iqr, highExt=q3+IQR_MULT_EXT*iqr;
         const med=quantileSorted(sorted,0.5);
         const absDevs = sorted.map(v=>Math.abs(v-med)).sort((a,b)=>a-b);
         const mad = quantileSorted(absDevs,0.5);
@@ -319,7 +332,7 @@
           const isMild = iqr>0 && (v<lowMild || v>highMild);
           const isExt = iqr>0 && (v<lowExt || v>highExt);
           const modZ = madScale>0 ? 0.6745*(v-med)/madScale : 0;
-          const isMad = Math.abs(modZ)>3.5;
+          const isMad = Math.abs(modZ)>MAD_THRESHOLD;
           if(isMild || isMad){
             outliers.push({
               Arquivo:row.Arquivo, Cliente:row.Nome_Cliente, Lote:row.Lote, Talhao:row.Talhao, Fazenda:row.Fazenda,
@@ -334,18 +347,41 @@
     return outliers;
   }
 
-  function addMediaProfundidade(outliers, allRows, activeAttrs){
-    const media = new Map();
+  function computeGroupStats(allRows, activeAttrs){
+    // Mediana dentro do grupo Cliente+Profundidade (qualquer tamanho de grupo, sem o piso de MIN_GROUP_SIZE
+    // usado na detecção de outliers — aqui é só contexto informativo, não teste estatístico)
+    const groupMedian = new Map();
+    const groups = groupBy(allRows, r=>`${r.Arquivo}|||${r.Profundidade}`);
+    for(const [key, rows] of groups){
+      for(const attr of activeAttrs){
+        const vals = rows.map(r=>r[attr]).filter(isNum);
+        if(vals.length>0){
+          const sorted = vals.slice().sort((a,b)=>a-b);
+          groupMedian.set(`${key}|||${attr}`, quantileSorted(sorted,0.5));
+        }
+      }
+    }
+    // Média da profundidade considerando TODOS os clientes
+    const profMean = new Map();
     const profGroups = groupBy(allRows, r=>r.Profundidade);
     for(const [prof, rows] of profGroups){
       for(const attr of activeAttrs){
         const vals = rows.map(r=>r[attr]).filter(isNum);
-        if(vals.length>0) media.set(`${prof}|||${attr}`, vals.reduce((a,b)=>a+b,0)/vals.length);
+        if(vals.length>0) profMean.set(`${prof}|||${attr}`, vals.reduce((a,b)=>a+b,0)/vals.length);
       }
     }
-    for(const o of outliers){
-      const m = media.get(`${o.Profundidade}|||${o.Atributo}`);
-      o.Media_Profundidade = isNum(m) ? round(m,4) : null;
+    return {groupMedian, profMean};
+  }
+
+  function attachGroupStats(rows, stats){
+    for(const r of rows){
+      if(!r.Atributo) continue;
+      const gKey = `${r.Arquivo}|||${r.Profundidade}|||${r.Atributo}`;
+      const pKey = `${r.Profundidade}|||${r.Atributo}`;
+      const med = stats.groupMedian.get(gKey);
+      const mean = stats.profMean.get(pKey);
+      r.Mediana_Grupo = isNum(med) ? round(med,4) : (r.Mediana_Grupo!==undefined ? r.Mediana_Grupo : null);
+      r.Media_Profundidade = isNum(mean) ? round(mean,4) : null;
     }
   }
 
@@ -494,6 +530,63 @@
   }
 
   // ============================================================
+  // 3b) INVERSÃO DE PROFUNDIDADE (tópico separado — não entra em Inconsistências Agronômicas)
+  // Regra: 0 a 10 > 10 a 20 > 20 a 40, comparando o VALOR REPORTADO (não mediana/agregado) de duas
+  // amostras do MESMO PONTO — o campo "Id" identifica o ponto de amostragem e se repete entre as
+  // profundidades desse ponto, enquanto "Lab" é o código específico de cada amostra/profundidade.
+  // Aplicado apenas a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T — a pedido do usuário.
+  // ============================================================
+  const DEPTH_ORDER = ['0 a 10', '10 a 20', '20 a 40'];
+  const MONOTONICITY_INCLUDE = new Set(['pH_CaCl2','pH_agua','Ca','Mg','K_cmolc','K_NH4Cl','P_meh','P_res','P_rem','T']);
+
+  function runDepthMonotonicityChecks(allRows, activeAttrs){
+    const flags=[];
+    const attrsToCheck = activeAttrs.filter(a=>MONOTONICITY_INCLUDE.has(a));
+    const byArquivo = groupBy(allRows, r=>r.Arquivo);
+
+    for(const [arquivo, rows] of byArquivo){
+      // agrupa por ponto de amostragem (mesmo Id) dentro do cliente
+      const byId = groupBy(rows.filter(r=>r.Id!==null && r.Id!==undefined && r.Id!==''), r=>r.Id);
+      for(const [idKey, pointRows] of byId){
+        // uma linha por profundidade padrão nesse ponto (se houver duplicata na mesma profundidade, usa a primeira)
+        const byDepth = new Map();
+        for(const d of DEPTH_ORDER){
+          const match = pointRows.find(r=>r.Profundidade===d);
+          if(match) byDepth.set(d, match);
+        }
+        if(byDepth.size<2) continue; // precisa de pelo menos 2 profundidades padrão nesse ponto
+
+        for(const attr of attrsToCheck){
+          const available = DEPTH_ORDER.map(d=>({depth:d, row:byDepth.get(d)})).filter(x=>x.row && isNum(x.row[attr]));
+          if(available.length<2) continue;
+
+          for(let i=0;i<available.length-1;i++){
+            const raso = available[i], fundo = available[i+1];
+            const vRaso = raso.row[attr], vFundo = fundo.row[attr];
+            if(vRaso <= vFundo){
+              const diff = vFundo - vRaso;
+              const relDiff = diff / Math.max(Math.abs(vRaso), 0.01);
+              const severidade = relDiff>0.3 ? 'EXTREMO' : 'MODERADO';
+              flags.push({
+                Arquivo: arquivo, Cliente: raso.row.Nome_Cliente, Lote: raso.row.Lote,
+                Talhao: raso.row.Talhao, Fazenda: raso.row.Fazenda,
+                Profundidade: `${raso.depth} vs ${fundo.depth}`,
+                Atributo: attr,
+                Id: idKey, Lab_Raso: raso.row.Lab, Valor_Raso: round(vRaso,3),
+                Lab_Fundo: fundo.row.Lab, Valor_Fundo: round(vFundo,3),
+                Checagem: 'Inversão de profundidade (valor não decresce com a profundidade)',
+                Valor_Esperado_Calculado: `${raso.depth} > ${fundo.depth}`,
+                Severidade: severidade,
+              });
+            }
+          }
+        }
+      }
+    }
+    return flags;
+  }
+
+  // ============================================================
   // 4) DIAGNÓSTICO DE CAUSA RAIZ
   // ============================================================
   function diagnoseOutliers(outliers, flags){
@@ -532,7 +625,7 @@
   // ============================================================
   // 5) RESUMO POR CLIENTE
   // ============================================================
-  function buildSummary(allRows, outliers, flags, activeAttrs){
+  function buildSummary(allRows, outliers, flags, depthFlags, activeAttrs){
     const byArquivo = groupBy(allRows, r=>r.Arquivo);
     const out=[];
     for(const [arq, rs] of byArquivo){
@@ -541,10 +634,12 @@
       const nOut = outliers.filter(o=>o.Arquivo===arq).length;
       const nCalc = flags.filter(f=>f.Arquivo===arq && f.Categoria==='Coerência de Cálculo').length;
       const nNutri = flags.filter(f=>f.Arquivo===arq && f.Categoria==='Adequação Nutricional (Cerrado)').length;
+      const nProf = depthFlags.filter(f=>f.Arquivo===arq).length;
       const pct = activeAttrs.length>0 ? (nOut/(nAmostras*activeAttrs.length)*100) : 0;
       out.push({
         Arquivo:arq, Cliente:rs[0].Nome_Cliente, Lote:rs[0].Lote, N_amostras:nAmostras, Profundidades:profundidades,
-        N_outliers_estatisticos:nOut, N_inconsist_calculo:nCalc, N_inadequacao_nutricional:nNutri, Pct_outliers:round(pct,2),
+        N_outliers_estatisticos:nOut, N_inconsist_calculo:nCalc, N_inadequacao_nutricional:nNutri,
+        N_inversao_profundidade:nProf, Pct_outliers:round(pct,2),
       });
     }
     out.sort((a,b)=> (a.Cliente||'').localeCompare(b.Cliente||''));
@@ -626,20 +721,26 @@
     await new Promise(r=>setTimeout(r,10)); // deixa o navegador pintar o status
 
     const activeAttrs = NUMERIC_FIELDS.filter(f=>allRows.some(r=>isNum(r[f])));
+    const groupStats = computeGroupStats(allRows, activeAttrs);
     const outliers = detectOutliers(allRows, activeAttrs);
-    addMediaProfundidade(outliers, allRows, activeAttrs);
+    attachGroupStats(outliers, groupStats);
 
     statusMsg.textContent='Checando coerência agronômica...';
     await new Promise(r=>setTimeout(r,10));
     const flags = runAgronomicChecks(allRows);
+    attachGroupStats(flags, groupStats);
+
+    statusMsg.textContent='Checando ordem de profundidade...';
+    await new Promise(r=>setTimeout(r,10));
+    const depthFlags = runDepthMonotonicityChecks(allRows, activeAttrs);
 
     statusMsg.textContent='Diagnosticando causa raiz...';
     await new Promise(r=>setTimeout(r,10));
     diagnoseOutliers(outliers, flags);
 
-    const summary = buildSummary(allRows, outliers, flags, activeAttrs);
+    const summary = buildSummary(allRows, outliers, flags, depthFlags, activeAttrs);
 
-    result = {allRows, activeAttrs, outliers, flags, summary};
+    result = {allRows, activeAttrs, outliers, flags, depthFlags, summary};
 
     let msg = `${allRows.length} amostras em ${uploadedFiles.length} arquivo(s) analisadas.`;
     if(warnings.length) msg += ` ${warnings.length} arquivo(s) com problema: ${warnings.join(' | ')}`;
@@ -658,6 +759,7 @@
 
     const nCalc = result.flags.filter(f=>f.Categoria==='Coerência de Cálculo').length;
     const nNutri = result.flags.filter(f=>f.Categoria==='Adequação Nutricional (Cerrado)').length;
+    const nProf = result.depthFlags.length;
     kpisEl.innerHTML='';
     const kpis = [
       [result.summary.length, 'Clientes/lotes'],
@@ -665,6 +767,7 @@
       [result.outliers.length, 'Outliers estatísticos'],
       [nCalc, 'Inconsist. de cálculo'],
       [nNutri, 'Inadequação nutricional'],
+      [nProf, 'Inversão de profundidade'],
     ];
     for(const [n,l] of kpis){
       const div=document.createElement('div'); div.className='kpi';
@@ -678,10 +781,13 @@
     buildTablePanel(panelResumo, {
       rows: result.summary,
       columns: [
-        {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'N_amostras', label:'N Amostras'},
-        {key:'Profundidades', label:'Profundidades'}, {key:'N_outliers_estatisticos', label:'N Outliers'},
-        {key:'N_inconsist_calculo', label:'N Inconsist. Cálculo'}, {key:'N_inadequacao_nutricional', label:'N Inadequação Nutric.'},
-        {key:'Pct_outliers', label:'% Outliers'},
+        {key:'Cliente', label:'Cliente', width:190}, {key:'Lote', label:'Lote', width:60},
+        {key:'N_amostras', label:'N Amostras', width:90}, {key:'Profundidades', label:'Profundidades', width:170},
+        {key:'N_outliers_estatisticos', label:'N Outliers', width:90},
+        {key:'N_inconsist_calculo', label:'N Inconsist. Cálculo', width:130},
+        {key:'N_inadequacao_nutricional', label:'N Inadequação Nutric.', width:140},
+        {key:'N_inversao_profundidade', label:'N Inversão Profundidade', width:140},
+        {key:'Pct_outliers', label:'% Outliers', width:90},
       ],
       severityCol:null, clientFilter:false,
     });
@@ -692,10 +798,12 @@
     buildTablePanel(panelOut, {
       rows: result.outliers,
       columns: [
-        {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Profundidade', label:'Profundidade'},
-        {key:'Id_Amostra', label:'Id'}, {key:'Lab', label:'Lab'}, {key:'Atributo', label:'Atributo'},
-        {key:'Valor', label:'Valor'}, {key:'Mediana_Grupo', label:'Mediana Grupo'}, {key:'Media_Profundidade', label:'Média Profundidade'},
-        {key:'Severidade', label:'Severidade'}, {key:'Diagnostico_Causa_Raiz', label:'Diagnóstico Causa Raiz'},
+        {key:'Cliente', label:'Cliente', width:150}, {key:'Lote', label:'Lote', width:55},
+        {key:'Profundidade', label:'Profundidade', width:95}, {key:'Id_Amostra', label:'Id', width:55},
+        {key:'Lab', label:'Lab', width:90}, {key:'Atributo', label:'Atributo', width:105},
+        {key:'Valor', label:'Valor', width:75}, {key:'Mediana_Grupo', label:'Mediana Grupo', width:95},
+        {key:'Media_Profundidade', label:'Média Profundidade', width:105}, {key:'Severidade', label:'Severidade', width:90},
+        {key:'Diagnostico_Causa_Raiz', label:'Diagnóstico Causa Raiz', width:330},
       ],
       severityCol:'Severidade', clientFilter:true, attributeFilter:true,
     });
@@ -706,16 +814,40 @@
     buildTablePanel(panelAgro, {
       rows: result.flags,
       columns: [
-        {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Profundidade', label:'Profundidade'},
-        {key:'Id_Amostra', label:'Id'}, {key:'Lab', label:'Lab'}, {key:'Atributo', label:'Atributo'}, {key:'Checagem', label:'Checagem'},
-        {key:'Valor_Reportado', label:'Valor Reportado'}, {key:'Valor_Esperado_Calculado', label:'Valor Esperado'},
-        {key:'Severidade', label:'Severidade'},
+        {key:'Cliente', label:'Cliente', width:135}, {key:'Lote', label:'Lote', width:50},
+        {key:'Profundidade', label:'Profundidade', width:85}, {key:'Id_Amostra', label:'Id', width:50},
+        {key:'Lab', label:'Lab', width:100}, {key:'Atributo', label:'Atributo', width:100},
+        {key:'Checagem', label:'Checagem', width:190}, {key:'Valor_Reportado', label:'Valor Reportado', width:95},
+        {key:'Valor_Esperado_Calculado', label:'Valor Esperado', width:95},
+        {key:'Mediana_Grupo', label:'Mediana Grupo', width:85}, {key:'Media_Profundidade', label:'Média Profundidade', width:95},
+        {key:'Severidade', label:'Severidade', width:110},
+      ],
+      severityCol:'Severidade', clientFilter:true, attributeFilter:true, categoryFilter:true,
+    });
+
+    // Inversão de profundidade
+    const panelProf = document.getElementById('panel-profundidade');
+    panelProf.innerHTML='';
+    const introProf = document.createElement('p');
+    introProf.style.cssText='font-size:13px;color:var(--muted);margin:0 0 12px;';
+    introProf.textContent='Compara o valor reportado de duas amostras do mesmo ponto (mesmo Id, profundidades diferentes) para pH, Ca, Mg, K, P e T. Alerta quando a amostra mais profunda tem valor igual ou maior que a mais rasa — o esperado agronomicamente é que esses atributos decresçam com a profundidade.';
+    panelProf.appendChild(introProf);
+    buildTablePanel(panelProf, {
+      rows: result.depthFlags,
+      columns: [
+        {key:'Cliente', label:'Cliente', width:170}, {key:'Lote', label:'Lote', width:60},
+        {key:'Atributo', label:'Atributo', width:95}, {key:'Profundidade', label:'Profundidades Comparadas', width:135},
+        {key:'Id', label:'Id', width:65},
+        {key:'Lab_Raso', label:'Lab (raso)', width:85}, {key:'Valor_Raso', label:'Valor (raso)', width:80},
+        {key:'Lab_Fundo', label:'Lab (fundo)', width:85}, {key:'Valor_Fundo', label:'Valor (fundo)', width:80},
+        {key:'Valor_Esperado_Calculado', label:'Esperado', width:110},
+        {key:'Severidade', label:'Severidade', width:105},
       ],
       severityCol:'Severidade', clientFilter:true, attributeFilter:true,
     });
   }
 
-  function buildTablePanel(container, {rows, columns, severityCol, clientFilter, attributeFilter}){
+  function buildTablePanel(container, {rows, columns, severityCol, clientFilter, attributeFilter, categoryFilter}){
     let filtered = rows;
     let currentPage = 1;
     const pageSize = 100;
@@ -738,6 +870,15 @@
       attrs.forEach(a=>{ const o=document.createElement('option'); o.value=a; o.textContent=a; attrSel.appendChild(o); });
       filterBar.appendChild(attrSel);
     }
+    let catSel=null;
+    if(categoryFilter){
+      const cats = [...new Set(rows.map(r=>r.Categoria).filter(Boolean))].sort();
+      catSel = document.createElement('select');
+      const optAll = document.createElement('option'); optAll.value=''; optAll.textContent='Todas as regras';
+      catSel.appendChild(optAll);
+      cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; catSel.appendChild(o); });
+      filterBar.appendChild(catSel);
+    }
     if(severityCol){
       const sevs = ['EXTREMO','MODERADO','LEVE','LEVE (MAD)'].filter(s=>rows.some(r=>r[severityCol]===s));
       sevSel = document.createElement('select');
@@ -754,6 +895,12 @@
 
     const tableWrap = document.createElement('div'); tableWrap.className='table-wrap';
     const table = document.createElement('table');
+    const totalWidth = columns.reduce((s,c)=>s+(c.width||120), 0);
+    table.style.width = '100%';
+    table.style.tableLayout = 'fixed';
+    const colgroup = document.createElement('colgroup');
+    columns.forEach(c=>{ const col=document.createElement('col'); col.style.width=((c.width||120)/totalWidth*100)+'%'; colgroup.appendChild(col); });
+    table.appendChild(colgroup);
     const thead = document.createElement('thead');
     const trh = document.createElement('tr');
     columns.forEach(c=>{ const th=document.createElement('th'); th.textContent=c.label; trh.appendChild(th); });
@@ -773,11 +920,13 @@
     function applyFilters(){
       const cVal = clientSel ? clientSel.value : '';
       const aVal = attrSel ? attrSel.value : '';
+      const catVal = catSel ? catSel.value : '';
       const sVal = sevSel ? sevSel.value : '';
       const q = searchInput.value.trim().toLowerCase();
       filtered = rows.filter(r=>{
         if(cVal && r.Cliente!==cVal) return false;
         if(aVal && r.Atributo!==aVal) return false;
+        if(catVal && r.Categoria!==catVal) return false;
         if(sVal && r[severityCol]!==sVal) return false;
         if(q){
           const hay = columns.map(c=>String(r[c.key]??'')).join(' ').toLowerCase();
@@ -822,6 +971,7 @@
 
     if(clientSel) clientSel.addEventListener('change', applyFilters);
     if(attrSel) attrSel.addEventListener('change', applyFilters);
+    if(catSel) catSel.addEventListener('change', applyFilters);
     if(sevSel) sevSel.addEventListener('change', applyFilters);
     searchInput.addEventListener('input', debounce(applyFilters,200));
     prevBtn.addEventListener('click', ()=>{ if(currentPage>1){ currentPage--; render(); } });
@@ -905,10 +1055,11 @@
     const metodologiaAoa = [
       ['Análise de Outliers e Validação Agronômica — Laudos de Solo'],
       [''],
-      ['1. Outliers estatísticos: IQR (Q1-1,5xIQR / Q3+1,5xIQR moderado; x3 extremo) por Cliente x Profundidade x Atributo, combinado com Z-score modificado por MAD (|Z|>3,5).'],
+      ['1. Outliers estatísticos: IQR (Q1-2,0xIQR / Q3+2,0xIQR moderado; x4,0 extremo) por Cliente x Profundidade x Atributo (grupos com 5+ amostras), combinado com Z-score modificado por MAD (|Z|>4,0).'],
       ['2. Coerência de Cálculo: testa se os números do laudo batem entre si (T=SB+H+Al, V%, Sat.Al%, frações da CTC, razões Ca/Mg, Ca/K, Mg/K, fator de conversão de K, valores negativos, delta pH).'],
       ['3. Adequação Nutricional (Cerrado): testa se Mg, Ca, saturação de Mg e razão Ca/Mg estão na faixa agronomicamente adequada (Sousa & Lobato, 2002), independente da distribuição do lote — captura deficiências sistêmicas.'],
-      ['4. Diagnóstico de Causa Raiz: para outliers em atributos derivados (T, V%, Sat.Al%, frações da CTC, razões), classifica em Atributo primário / Possível erro de cálculo / Outlier herdado de componente / Outlier real de relação.'],
+      ['4. Inversão de Profundidade (aba própria, separada das inconsistências agronômicas): compara o valor reportado (não agregado) entre duas amostras do MESMO PONTO (mesmo Id) em profundidades diferentes, esperando 0-10 > 10-20 > 20-40. Aplicado somente a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T.'],
+      ['5. Diagnóstico de Causa Raiz: para outliers em atributos derivados (T, V%, Sat.Al%, frações da CTC, razões), classifica em Atributo primário / Possível erro de cálculo / Outlier herdado de componente / Outlier real de relação.'],
       ['Nunca corrija um atributo derivado editando a célula diretamente — corrija sempre a variável primária e regere a derivada pela fórmula.'],
       [''],
       [`Gerado em: ${new Date().toLocaleString('pt-BR')}`],
@@ -923,7 +1074,7 @@
       {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'N_amostras', label:'N Amostras'},
       {key:'Profundidades', label:'Profundidades'}, {key:'N_outliers_estatisticos', label:'N Outliers Estatísticos'},
       {key:'N_inconsist_calculo', label:'N Inconsist. de Cálculo'}, {key:'N_inadequacao_nutricional', label:'N Inadequação Nutricional (Cerrado)'},
-      {key:'Pct_outliers', label:'% Outliers/Total Checagens'},
+      {key:'N_inversao_profundidade', label:'N Inversão de Profundidade'}, {key:'Pct_outliers', label:'% Outliers/Total Checagens'},
     ];
     XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.summary, resumoColumns), 'Resumo_por_Cliente');
 
@@ -941,9 +1092,19 @@
       {key:'Profundidade', label:'Profundidade'}, {key:'Id_Amostra', label:'Id_Amostra'}, {key:'Lab', label:'Lab'},
       {key:'Atributo', label:'Atributo'}, {key:'Checagem', label:'Checagem'},
       {key:'Valor_Reportado', label:'Valor_Reportado'}, {key:'Valor_Esperado_Calculado', label:'Valor_Esperado_Calculado'},
+      {key:'Mediana_Grupo', label:'Mediana_Grupo'}, {key:'Media_Profundidade', label:'Media_Profundidade'},
       {key:'Severidade', label:'Severidade'},
     ];
     XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.flags, flagColumns), 'Inconsistencias_Agronomicas');
+
+    const profColumns = [
+      {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Atributo', label:'Atributo'},
+      {key:'Profundidade', label:'Profundidades_Comparadas'}, {key:'Id', label:'Id'},
+      {key:'Lab_Raso', label:'Lab_Raso'}, {key:'Valor_Raso', label:'Valor_Raso'},
+      {key:'Lab_Fundo', label:'Lab_Fundo'}, {key:'Valor_Fundo', label:'Valor_Fundo'},
+      {key:'Valor_Esperado_Calculado', label:'Esperado'}, {key:'Severidade', label:'Severidade'},
+    ];
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.depthFlags, profColumns), 'Inversao_Profundidade');
 
     const dadosColumns = ['Arquivo','Nome_Cliente','Lote','Talhao','Fazenda','Profundidade','Id','Lab',...result.activeAttrs]
       .map(k=>({key:k, label:k}));
