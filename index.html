@@ -154,7 +154,7 @@
       Verifica se os números do próprio laudo batem entre si: Ca+Mg reportado vs. soma de Ca e Mg; T (CTC) vs. soma de bases + H+Al (testando as duas convenções usadas pelos laboratórios, com e sem Na); V% e Sat.Al% recalculados; frações individuais e soma da CTC; razões Ca/Mg, Ca/K, Mg/K; fator de conversão de K; valores negativos; ΔpH água-CaCl2; combinações V%×pH incoerentes.
 
       <h4>3. Adequação nutricional (Cerrado)</h4>
-      Independente de comparação com o resto do lote — testa se o valor está na faixa agronomicamente adequada usando classes de Sousa &amp; Lobato (2002, Embrapa Cerrados): Mg trocável (baixo &lt;0,5, muito baixo &lt;0,15 cmolc/dm³), Ca trocável (baixo &lt;1,5, muito baixo &lt;0,5 cmolc/dm³), saturação de Mg na CTC (baixa &lt;8%, muito baixa &lt;5%) e razão Ca/Mg (desequilibrada &gt;10, muito desequilibrada &gt;15). Essa categoria captura deficiências <em>sistêmicas</em> que afetam o lote inteiro — casos que o teste de outlier por grupo não pega, pois não existe "outlier relativo" quando todo o lote está baixo.
+      Independente de comparação com o resto do lote — testa se o valor está na faixa agronomicamente adequada usando classes de Sousa &amp; Lobato (2002, Embrapa Cerrados): Mg trocável (baixo &lt;0,5, muito baixo &lt;0,15 cmolc/dm³), Ca trocável (baixo &lt;1,5, muito baixo &lt;0,5 cmolc/dm³), saturação de Mg na CTC (baixa &lt;8%, muito baixa &lt;5%) e razão Ca/Mg (desequilibrada &gt;10, muito desequilibrada &gt;15). Também testa a plausibilidade de micronutrientes (mg/dm³, Mehlich-1): B 0,1-3, Cu 0,1-3, Fe 1-500, Mn 1-100, Zn 0,1-3 — valores fora dessas faixas são sinalizados (severidade EXTREMO quando o valor está a menos da metade do mínimo ou mais que o dobro do máximo). Essa categoria captura deficiências e valores implausíveis <em>independente</em> da distribuição do lote — casos que o teste de outlier por grupo pode não pegar, seja porque o lote inteiro está baixo, seja porque o grupo de amostras é pequeno demais para o teste estatístico.
 
       <h4>4. Inversão de profundidade (tópico separado)</h4>
       Aplicado apenas a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T. Diferente das demais checagens, esta compara o <strong>valor efetivamente reportado</strong> (não uma mediana ou agregado) de duas amostras do <strong>mesmo ponto de amostragem</strong> — o campo "Id" do laudo identifica o ponto e se repete entre as profundidades desse ponto, enquanto "Lab" é o código específico de cada amostra. Esses atributos tendem a decrescer com a profundidade (0-10 &gt; 10-20 &gt; 20-40 cm), refletindo o histórico de calagem, adubação e matéria orgânica acumulados na superfície; a ferramenta alerta quando essa ordem é quebrada num mesmo ponto. Fica numa aba própria, separada das inconsistências agronômicas.
@@ -229,6 +229,15 @@
     Mg_K_ratio:   {comp:['Mg','K_cmolc'],             checks:['Mg/K ratio']},
   };
   const PRIMARY_ATTRS = new Set(['pH_CaCl2','pH_agua','Ca','Mg','Al','H_Al','K_cmolc','K_NH4Cl','P_meh','S','B','Cu','Fe','Mn','Zn','Na']);
+
+  // Intervalos de plausibilidade agronômica para micronutrientes (mg/dm³, extração Mehlich-1)
+  const MICRO_RANGES = [
+    ['B', 0.1, 3],
+    ['Cu', 0.1, 3],
+    ['Fe', 1, 500],
+    ['Mn', 1, 100],
+    ['Zn', 0.1, 3],
+  ];
 
   // ============================================================
   // HELPERS
@@ -524,6 +533,22 @@
       if(isNum(CaMgRatioRep)){
         if(CaMgRatioRep>15) addFlag(row,NUTRI,'Ca_Mg_ratio','Razão Ca/Mg muito desequilibrada', round(CaMgRatioRep,2), '~3 a 5', 'EXTREMO');
         else if(CaMgRatioRep>10) addFlag(row,NUTRI,'Ca_Mg_ratio','Razão Ca/Mg desequilibrada', round(CaMgRatioRep,2), '~3 a 5', 'MODERADO');
+      }
+
+      // -------- Plausibilidade de micronutrientes (mg/dm³, extração Mehlich-1) --------
+      // Intervalos de referência definidos pelo usuário para B, Cu, Fe, Mn e Zn.
+      for(const [microAttr, minV, maxV] of MICRO_RANGES){
+        const v = row[microAttr];
+        if(!isNum(v)) continue;
+        if(v < minV){
+          const ratio = v / minV;
+          const sev = ratio < 0.5 ? 'EXTREMO' : 'MODERADO';
+          addFlag(row,NUTRI,microAttr, `${microAttr} abaixo do intervalo usual (${minV} a ${maxV} mg/dm³)`, round(v,3), `${minV} a ${maxV}`, sev);
+        } else if(v > maxV){
+          const ratio = v / maxV;
+          const sev = ratio > 2 ? 'EXTREMO' : 'MODERADO';
+          addFlag(row,NUTRI,microAttr, `${microAttr} acima do intervalo usual (${minV} a ${maxV} mg/dm³)`, round(v,3), `${minV} a ${maxV}`, sev);
+        }
       }
     }
     return flags;
@@ -1057,7 +1082,7 @@
       [''],
       ['1. Outliers estatísticos: IQR (Q1-2,0xIQR / Q3+2,0xIQR moderado; x4,0 extremo) por Cliente x Profundidade x Atributo (grupos com 5+ amostras), combinado com Z-score modificado por MAD (|Z|>4,0).'],
       ['2. Coerência de Cálculo: testa se os números do laudo batem entre si (T=SB+H+Al, V%, Sat.Al%, frações da CTC, razões Ca/Mg, Ca/K, Mg/K, fator de conversão de K, valores negativos, delta pH).'],
-      ['3. Adequação Nutricional (Cerrado): testa se Mg, Ca, saturação de Mg e razão Ca/Mg estão na faixa agronomicamente adequada (Sousa & Lobato, 2002), independente da distribuição do lote — captura deficiências sistêmicas.'],
+      ['3. Adequação Nutricional (Cerrado): testa se Mg, Ca, saturação de Mg e razão Ca/Mg estão na faixa agronomicamente adequada (Sousa & Lobato, 2002), independente da distribuição do lote. Também testa plausibilidade de micronutrientes mg/dm3 (B 0,1-3, Cu 0,1-3, Fe 1-500, Mn 1-100, Zn 0,1-3). Captura deficiências sistêmicas e valores implausíveis.'],
       ['4. Inversão de Profundidade (aba própria, separada das inconsistências agronômicas): compara o valor reportado (não agregado) entre duas amostras do MESMO PONTO (mesmo Id) em profundidades diferentes, esperando 0-10 > 10-20 > 20-40. Aplicado somente a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T.'],
       ['5. Diagnóstico de Causa Raiz: para outliers em atributos derivados (T, V%, Sat.Al%, frações da CTC, razões), classifica em Atributo primário / Possível erro de cálculo / Outlier herdado de componente / Outlier real de relação.'],
       ['Nunca corrija um atributo derivado editando a célula diretamente — corrija sempre a variável primária e regere a derivada pela fórmula.'],
