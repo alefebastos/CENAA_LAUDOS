@@ -3,797 +3,1142 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Horizonte — Consolidador de Laudos de Solo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>Análise de Outliers e Validação Agronômica — Laudos de Solo</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
   :root{
-    --bg: #14160f;
-    --surface: #1c1f16;
-    --surface-2: #242819;
-    --line: #34381f;
-    --text: #ece6d6;
-    --muted: #9a9678;
-    --muted-2: #6f6c53;
-    --clay: #b6822f;
-    --clay-bright: #d9a03f;
-    --leaf: #7f9a52;
-    --rust: #b6552f;
-    --topsoil: #241a12;
-    --subsoil: #6b4a25;
-    --parent: #8c8563;
+    --green-900:#1F4E3D;
+    --green-700:#2C6B54;
+    --green-100:#E7F0EA;
+    --bg:#F7F8F5;
+    --card:#FFFFFF;
+    --ink:#20261F;
+    --muted:#5B665C;
+    --line:#E1E5DE;
+    --red-bg:#F8CBCB; --red-ink:#7A1F1F;
+    --orange-bg:#FDEBD0; --orange-ink:#8A5A00;
+    --yellow-bg:#FCF3CF; --yellow-ink:#6B5900;
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
   body{
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', sans-serif;
-    line-height: 1.5;
-    padding: 48px 20px 96px;
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap{ max-width: 860px; margin: 0 auto; }
+  .app{max-width:1640px; margin:0 auto; padding:24px 20px 80px;}
+  header.top{
+    background:linear-gradient(135deg, var(--green-900), var(--green-700));
+    color:#fff; border-radius:14px; padding:28px 30px; margin-bottom:22px;
+    display:flex; gap:18px; align-items:center;
+  }
+  .brand-mark{
+    width:56px; height:56px; border-radius:12px; background:rgba(255,255,255,.14);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;
+    letter-spacing:.5px; flex-shrink:0;
+  }
+  header.top h1{margin:0 0 6px; font-size:21px;}
+  header.top p{margin:0; font-size:13.5px; opacity:.92; max-width:720px; line-height:1.5;}
 
-  header.hero{ margin-bottom: 40px; }
-  .eyebrow{
-    font-family:'JetBrains Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--clay-bright);
-    margin: 0 0 10px;
-  }
-  h1{
-    font-family:'Fraunces', serif;
-    font-weight: 600;
-    font-size: 40px;
-    line-height: 1.08;
-    margin: 0 0 14px;
-    letter-spacing: -0.01em;
-  }
-  .hero p{
-    color: var(--muted);
-    font-size: 15.5px;
-    max-width: 56ch;
-    margin: 0;
-  }
-  .horizon{
-    margin-top: 26px;
-    height: 10px;
-    border-radius: 3px;
-    overflow:hidden;
-    display:flex;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.3);
-  }
-  .horizon span{ flex:1; }
-  .horizon .h1s{ background: var(--topsoil); }
-  .horizon .h2s{ background: var(--subsoil); }
-  .horizon .h3s{ background: var(--clay); }
-  .horizon .h4s{ background: var(--parent); }
-
-  .card{
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 26px 28px;
-    margin-bottom: 20px;
-  }
-  .step-head{
-    display:flex;
-    align-items:baseline;
-    gap: 12px;
-    margin-bottom: 6px;
-  }
-  .step-num{
-    font-family:'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--bg);
-    background: var(--clay-bright);
-    width: 22px;height:22px;
-    border-radius: 50%;
-    display:inline-flex;align-items:center;justify-content:center;
-    flex-shrink:0;
-    transform: translateY(1px);
-  }
-  .step-title{
-    font-family:'Fraunces', serif;
-    font-size: 20px;
-    font-weight: 500;
-  }
-  .step-sub{
-    color: var(--muted);
-    font-size: 13.5px;
-    margin: 0 0 18px 34px;
-  }
-  .step-body{ margin-left: 34px; }
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; margin-bottom:18px;}
 
   .dropzone{
-    border: 1.5px dashed var(--line);
-    border-radius: 8px;
-    padding: 22px;
-    text-align:center;
-    cursor:pointer;
-    transition: border-color .15s, background .15s;
-    background: var(--surface-2);
+    border:2px dashed #A9C2B2; border-radius:12px; padding:34px 20px; text-align:center;
+    background:var(--green-100); cursor:pointer; transition:.15s;
   }
-  .dropzone:hover, .dropzone.drag{
-    border-color: var(--clay-bright);
-    background: #262a19;
-  }
-  .dropzone input{ display:none; }
-  .dz-label{ font-size: 14px; color: var(--text); }
-  .dz-sub{ font-size: 12px; color: var(--muted-2); margin-top:4px; }
+  .dropzone.drag{background:#D9EAE0; border-color:var(--green-700);}
+  .dz-icon{font-size:26px; color:var(--green-700); margin-bottom:6px;}
+  .dropzone p{margin:4px 0; font-size:14px;}
+  .dz-hint{color:var(--muted); font-size:12.5px !important;}
+  .link-btn{background:none; border:none; color:var(--green-700); font-weight:700; cursor:pointer; text-decoration:underline; font-size:14px; padding:0;}
 
-  select, button{
-    font-family:'Inter', sans-serif;
-    font-size: 14px;
+  .file-list{list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .file-list li{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:#F2F4F0; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:13.5px;
   }
-  select{
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 8px 10px;
-  }
+  .file-list li .fname{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .file-list li .fsize{color:var(--muted); font-size:12px; flex-shrink:0;}
+  .file-list li button{background:none;border:none;color:#B23A3A;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;}
 
-  .btn{
-    background: var(--clay-bright);
-    color: #1c1500;
-    border: none;
-    border-radius: 7px;
-    padding: 11px 20px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: filter .12s, transform .05s;
+  .actions{display:flex; align-items:center; gap:14px; margin-top:16px;}
+  .btn-primary{
+    background:var(--green-900); color:#fff; border:none; border-radius:8px;
+    padding:11px 22px; font-size:14px; font-weight:700; cursor:pointer;
   }
-  .btn:hover{ filter: brightness(1.08); }
-  .btn:active{ transform: translateY(1px); }
-  .btn:disabled{ background: var(--muted-2); color: #2a2a20; cursor: not-allowed; }
-  .btn.secondary{
-    background: transparent;
-    border: 1px solid var(--line);
-    color: var(--text);
+  .btn-primary:disabled{background:#A9B3A6; cursor:not-allowed;}
+  .btn-secondary{
+    background:#fff; color:var(--green-900); border:1.5px solid var(--green-900); border-radius:8px;
+    padding:9px 18px; font-size:13.5px; font-weight:700; cursor:pointer;
   }
-  .btn.secondary:hover{ border-color: var(--clay-bright); filter:none; }
+  .status-msg{font-size:13px; color:var(--muted);}
+  .status-msg.err{color:#B23A3A; font-weight:600;}
 
-  .file-chip{
-    display:flex; align-items:center; justify-content:space-between;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 9px 12px;
-    margin-top: 10px;
-    font-size: 13px;
-  }
-  .file-chip .name{ font-family:'JetBrains Mono', monospace; }
-  .file-chip .status{ color: var(--leaf); font-size: 12px; }
-  .file-chip .status.warn{ color: var(--rust); }
-  .file-chip button{
-    background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;
-    padding: 2px 6px;
-  }
-  .file-chip button:hover{ color: var(--rust); }
+  .kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px;}
+  .kpi .n{font-size:24px; font-weight:800; color:var(--green-900);}
+  .kpi .l{font-size:12px; color:var(--muted); margin-top:2px;}
 
-  .opt{
-    display:flex; align-items:flex-start; gap: 10px;
-    margin-bottom: 14px;
-    font-size: 14px;
+  .tabs{display:flex; align-items:center; gap:6px; margin-bottom:12px; flex-wrap:wrap;}
+  .tab-btn{
+    background:#fff; border:1px solid var(--line); border-radius:20px; padding:8px 16px;
+    font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;
   }
-  .opt input{ margin-top: 3px; }
-  .opt .opt-sub{ color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .tab-btn.active{background:var(--green-900); color:#fff; border-color:var(--green-900);}
 
-  .field-row{
-    display:flex; align-items:center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
-  }
-  .field-row label{ font-size: 13px; color: var(--muted); }
+  .tab-panel{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px;}
 
-  table.map-table{
-    width:100%; border-collapse: collapse; font-size: 12.5px; margin-top: 14px;
-    font-family:'JetBrains Mono', monospace;
+  .filter-bar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;}
+  .filter-bar select, .filter-bar input[type=search]{
+    border:1px solid var(--line); border-radius:7px; padding:8px 10px; font-size:13px; background:#fff; color:var(--ink);
+    font-family:inherit;
   }
-  table.map-table th, table.map-table td{
-    text-align:left; padding: 5px 8px; border-bottom: 1px solid var(--line);
-  }
-  table.map-table th{ color: var(--muted); font-weight:500; }
-  .pill{
-    display:inline-block; padding: 1px 7px; border-radius: 20px;
-    font-size: 11px; background: var(--surface-2); color: var(--leaf);
-    border: 1px solid var(--line);
-  }
-  .pill.miss{ color: var(--rust); }
+  .filter-bar input[type=search]{min-width:220px; flex:1;}
+  .count-label{font-size:12.5px; color:var(--muted); margin-left:auto; white-space:nowrap;}
 
-  .log{
-    font-family:'JetBrains Mono', monospace;
-    font-size: 12.5px;
-    background: #0f110c;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px;
-    max-height: 340px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    color: var(--parent);
+  .table-wrap{overflow:auto; max-height:520px; border:1px solid var(--line); border-radius:8px;}
+  table{border-collapse:collapse; table-layout:fixed; font-size:12.5px;}
+  thead th{
+    position:sticky; top:0; background:var(--green-900); color:#fff; text-align:left;
+    padding:9px 10px; font-weight:700; white-space:normal; word-break:break-word; z-index:1;
   }
-  .log .ok{ color: var(--leaf); }
-  .log .warn{ color: var(--clay-bright); }
-  .log .head{ color: var(--text); font-weight:600; }
+  tbody td{
+    padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top;
+    white-space:normal; word-break:break-word; overflow-wrap:anywhere;
+  }
+  tbody tr:nth-child(even){background:#FAFBF9;}
+  tbody tr:hover{background:var(--green-100);}
 
-  .summary-grid{
-    display:grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr));
-    gap: 10px; margin: 14px 0 4px;
-  }
-  .stat{
-    background: var(--surface-2); border:1px solid var(--line); border-radius: 7px;
-    padding: 12px;
-  }
-  .stat .n{ font-family:'JetBrains Mono', monospace; font-size: 20px; color: var(--clay-bright); }
-  .stat .l{ font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top:2px;}
+  .badge{display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap;}
+  .badge-EXTREMO{background:var(--red-bg); color:var(--red-ink);}
+  .badge-MODERADO{background:var(--orange-bg); color:var(--orange-ink);}
+  .badge-LEVE, .badge-LEVEMAD{background:var(--yellow-bg); color:var(--yellow-ink);}
 
-  .note{
-    font-size: 12.5px; color: var(--muted-2); border-left: 2px solid var(--line);
-    padding-left: 10px; margin-top: 16px;
+  .pager{display:flex; align-items:center; justify-content:center; gap:14px; margin-top:10px; font-size:13px;}
+  .pager button{
+    background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font-size:13px;
   }
-  .hidden{ display:none !important; }
+  .pager button:disabled{opacity:.4; cursor:not-allowed;}
+
+  details.methodology{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:18px;}
+  details.methodology summary{cursor:pointer; font-weight:700; color:var(--green-900); font-size:14.5px;}
+  details.methodology .body{margin-top:12px; font-size:13px; line-height:1.65; color:#333;}
+  details.methodology h4{margin:16px 0 4px; color:var(--green-900); font-size:13.5px;}
+  details.methodology ul{margin:4px 0 0; padding-left:20px;}
+
+  footer{text-align:center; color:var(--muted); font-size:12px; margin-top:30px;}
+
+  @media (max-width:640px){
+    header.top{flex-direction:column; align-items:flex-start;}
+    .count-label{margin-left:0;}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <header class="hero">
-    <p class="eyebrow">Consolidador de laudos · CENAA</p>
-    <h1>Horizonte</h1>
-    <p>Sobe a planilha principal do cliente e os laudos parciais (ICP, Enxofre, micronutrientes, pH). O casamento é feito pelo ID do laboratório — com ou sem o prefixo <code>SO26.</code> — e só preenche o que ainda está em branco.</p>
-    <div class="horizon"><span class="h1s"></span><span class="h2s"></span><span class="h3s"></span><span class="h4s"></span></div>
+  <header class="top">
+    <div class="brand-mark">CENAA</div>
+    <div>
+      <h1>Análise de Outliers &amp; Validação Agronômica</h1>
+      <p>Envie laudos de solo (.xlsx) no padrão CENAA — cada arquivo é tratado como um cliente/lote. A ferramenta detecta outliers estatísticos (IQR + Z-modificado), checa a coerência dos cálculos do laudo, avalia adequação nutricional (Cerrado), alerta inversões na ordem de profundidade e diagnostica a causa raiz de outliers em atributos derivados. Tudo roda localmente no seu navegador — nenhum arquivo é enviado a um servidor.</p>
+    </div>
   </header>
 
-  <!-- STEP 1 -->
-  <div class="card">
-    <div class="step-head"><span class="step-num">1</span><span class="step-title">Planilha principal</span></div>
-    <p class="step-sub">O arquivo do cliente, com a coluna "Lab" e as colunas de resultado a preencher.</p>
-    <div class="step-body">
-      <div class="dropzone" id="dz-main">
-        <input type="file" id="input-main" accept=".xlsx,.xlsm">
-        <div class="dz-label">Clique ou arraste a planilha principal (.xlsx / .xlsm)</div>
-        <div class="dz-sub">Ex: Marcelo_Orlando_-_MOX_LOTE_-606_-_A.xlsx</div>
-      </div>
-      <div id="main-status"></div>
+  <details class="methodology">
+    <summary>Como funciona a análise (metodologia)</summary>
+    <div class="body">
+      <h4>1. Outliers estatísticos</h4>
+      Para cada combinação Cliente/Lote × Profundidade × Atributo (grupos com 5 ou mais amostras), os valores são comparados dentro do próprio grupo. Método IQR (limites Q1−2,0×IQR / Q3+2,0×IQR para "moderado", ×4,0 para "extremo") combinado com Z-score modificado por MAD (mais robusto em grupos pequenos; |Z|&gt;4,0 sinaliza outlier). A aba de outliers traz a mediana do próprio grupo e a média geral da mesma profundidade (todos os clientes) lado a lado para contexto.
 
-      <div id="main-config" class="hidden" style="margin-top:16px;">
-        <div class="field-row">
-          <label>Aba com os dados:</label>
-          <select id="sheet-select"></select>
-        </div>
-        <div id="main-map-report"></div>
-      </div>
+      <h4>2. Coerência de cálculo</h4>
+      Verifica se os números do próprio laudo batem entre si: Ca+Mg reportado vs. soma de Ca e Mg; T (CTC) vs. soma de bases + H+Al (testando as duas convenções usadas pelos laboratórios, com e sem Na); V% e Sat.Al% recalculados; frações individuais e soma da CTC; razões Ca/Mg, Ca/K, Mg/K; fator de conversão de K; valores negativos; ΔpH água-CaCl2; combinações V%×pH incoerentes.
+
+      <h4>3. Adequação nutricional (Cerrado)</h4>
+      Independente de comparação com o resto do lote — testa se o valor está na faixa agronomicamente adequada usando classes de Sousa &amp; Lobato (2002, Embrapa Cerrados): Mg trocável (baixo &lt;0,5, muito baixo &lt;0,15 cmolc/dm³), Ca trocável (baixo &lt;1,5, muito baixo &lt;0,5 cmolc/dm³), saturação de Mg na CTC (baixa &lt;8%, muito baixa &lt;5%) e razão Ca/Mg (desequilibrada &gt;10, muito desequilibrada &gt;15). Também testa a plausibilidade de micronutrientes (mg/dm³, Mehlich-1): B 0,1-3, Cu 0,1-3, Fe 1-500, Mn 1-100, Zn 0,1-3 — valores fora dessas faixas são sinalizados (severidade EXTREMO quando o valor está a menos da metade do mínimo ou mais que o dobro do máximo). Essa categoria captura deficiências e valores implausíveis <em>independente</em> da distribuição do lote — casos que o teste de outlier por grupo pode não pegar, seja porque o lote inteiro está baixo, seja porque o grupo de amostras é pequeno demais para o teste estatístico.
+
+      <h4>4. Inversão de profundidade (tópico separado)</h4>
+      Aplicado apenas a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T. Diferente das demais checagens, esta compara o <strong>valor efetivamente reportado</strong> (não uma mediana ou agregado) de duas amostras do <strong>mesmo ponto de amostragem</strong> — o campo "Id" do laudo identifica o ponto e se repete entre as profundidades desse ponto, enquanto "Lab" é o código específico de cada amostra. Esses atributos tendem a decrescer com a profundidade (0-10 &gt; 10-20 &gt; 20-40 cm), refletindo o histórico de calagem, adubação e matéria orgânica acumulados na superfície; a ferramenta alerta quando essa ordem é quebrada num mesmo ponto. Fica numa aba própria, separada das inconsistências agronômicas.
+
+      <h4>5. Diagnóstico de causa raiz (outliers de atributos derivados)</h4>
+      Atributos como T, V%, Sat.Al%, Ca/CTC%, Mg/CTC%, K/CTC%, H+Al/CTC%, Ca/Mg, Ca/K e Mg/K são <strong>calculados</strong> a partir de outros — nunca devem ser corrigidos isoladamente, pois isso quebra a rastreabilidade. Para cada outlier nesses atributos, a ferramenta cruza automaticamente: os componentes primários também são outliers? A fórmula bate com o recálculo? O resultado classifica cada caso como <em>Atributo primário</em>, <em>Possível erro de cálculo/digitação</em> (seguro corrigir — regerar a célula pela fórmula), <em>Outlier herdado de componente</em> (tratar o componente, não a razão) ou <em>Outlier real de relação</em> (não editar — sinal agronômico genuíno).
+
+      <h4>Requisitos do arquivo</h4>
+      Cada planilha deve ter uma linha de cabeçalho com "Lab" na coluna A (até a 10ª linha) e os dados nas colunas A até AR, no layout padrão CENAA (Lab, Id, Lote, Profundidade, Nome do Cliente, Fazenda, Material, Tipo Análise, Laudo, Talhão, seguido dos atributos analíticos). Abas chamadas "Comparação" ou "Planilha1" são ignoradas.
     </div>
-  </div>
+  </details>
 
-  <!-- STEP 2 -->
-  <div class="card">
-    <div class="step-head"><span class="step-num">2</span><span class="step-title">Laudos parciais</span></div>
-    <p class="step-sub">Solta quantos arquivos quiser: ICP (Ca/Mg/K/Na, ou Cu/Fe/Mn/Zn/B/P), Enxofre, ou a aba "pH" do INFOLAB. O tipo de cada um é detectado automaticamente.</p>
-    <div class="step-body">
-      <div class="dropzone" id="dz-sources">
-        <input type="file" id="input-sources" accept=".xlsx,.xlsm" multiple>
-        <div class="dz-label">Clique ou arraste um ou mais laudos</div>
-        <div class="dz-sub">Múltiplos arquivos de uma vez são aceitos</div>
-      </div>
-      <div id="sources-list"></div>
+  <section class="card" id="uploadCard">
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" multiple accept=".xlsx" hidden>
+      <div class="dz-icon">&#8593;</div>
+      <p><strong>Arraste os arquivos .xlsx aqui</strong> ou <button id="browseBtn" class="link-btn" type="button">selecione no computador</button></p>
+      <p class="dz-hint">Pode enviar vários arquivos de uma vez — cada um será tratado como um cliente/lote separado.</p>
     </div>
-  </div>
-
-  <!-- STEP 3 -->
-  <div class="card">
-    <div class="step-head"><span class="step-num">3</span><span class="step-title">Opções</span></div>
-    <p class="step-sub">Regras aplicadas no preenchimento.</p>
-    <div class="step-body">
-      <label class="opt">
-        <input type="checkbox" id="opt-neg" checked>
-        <div>Zerar valores negativos
-          <div class="opt-sub">Qualquer resultado lido como negativo vira 0.</div>
-        </div>
-      </label>
-      <label class="opt">
-        <input type="checkbox" id="opt-cuzn10">
-        <div>Corrigir Cu e Zn (× 10)
-          <div class="opt-sub">Ative apenas se o laudo de micronutrientes desse lote precisar do fator de correção do equipamento.</div>
-        </div>
-      </label>
-      <label class="opt">
-        <input type="checkbox" id="opt-formulas" checked>
-        <div>Calcular relações por fórmula (Ca+Mg, T, V%, Sat.Al, Ca/CTC, Mg/CTC, K/CTC, H+Al/CTC, Ca/Mg, Ca/K, Mg/K)
-          <div class="opt-sub">Só preenche uma relação na linha em que todos os valores que ela depende já estão presentes.</div>
-        </div>
-      </label>
+    <ul id="fileList" class="file-list"></ul>
+    <div class="actions">
+      <button id="analyzeBtn" class="btn-primary" disabled>Analisar laudos</button>
+      <span id="statusMsg" class="status-msg"></span>
     </div>
-  </div>
+  </section>
 
-  <!-- STEP 4 -->
-  <div class="card">
-    <div class="step-head"><span class="step-num">4</span><span class="step-title">Processar</span></div>
-    <div class="step-body">
-      <button class="btn" id="btn-process" disabled>Preencher planilha principal</button>
-      <button class="btn secondary hidden" id="btn-download" style="margin-left:10px;">Baixar planilha preenchida</button>
-      <div id="report" style="margin-top:18px;"></div>
+  <section id="resultsSection" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="resumo">Resumo por Cliente</button>
+      <button class="tab-btn" data-tab="outliers">Outliers Estatísticos</button>
+      <button class="tab-btn" data-tab="agro">Inconsistências Agronômicas</button>
+      <button class="tab-btn" data-tab="profundidade">Inversão de Profundidade</button>
+      <button id="downloadBtn" class="btn-secondary" style="margin-left:auto">&#8595; Baixar Excel completo</button>
     </div>
-  </div>
+    <div class="tab-panel" id="panel-resumo"></div>
+    <div class="tab-panel" id="panel-outliers" hidden></div>
+    <div class="tab-panel" id="panel-agro" hidden></div>
+    <div class="tab-panel" id="panel-profundidade" hidden></div>
+  </section>
 
-  <p class="note">
-    Feito no navegador com SheetJS — não sobrescreve células já preenchidas e nunca sobe seus arquivos para nenhum servidor.
-    Observação: a biblioteca usada preserva os valores e fórmulas, mas pode não manter 100% da formatação visual (cores, bordas)
-    da planilha original — se isso for essencial, confira o arquivo final antes de enviar ao cliente.
-  </p>
-
+  <footer>Processamento 100% local no navegador — os arquivos enviados não saem do seu computador.</footer>
 </div>
 
 <script>
-const state = {
-  mainWB: null,
-  mainSheetName: null,
-  mainAOA: null,
-  mainHeaderRow: -1,
-  mainColMap: {},
-  mainLastRow: 0,
-  sources: [], // {filename, sheets:[{sheetName,type,headerRow,colMap,rows}]}
-};
+(function(){
+  "use strict";
 
-const MAIN_TARGETS = [
-  ['phCaCl2', h => /^ph\s*\(?cacl2\)?/.test(h)],
-  ['phAgua',  h => /^ph\s*\(?(água|agua|h2o)\)?/.test(h)],
-  ['CaMg',    h => /^ca\s*\+\s*mg/.test(h)],
-  ['HAl',     h => /^h\s*\+\s*al/.test(h)],
-  ['Al',      h => /^al\b/.test(h)],
-  ['Ca',      h => /^ca\b/.test(h) && !/^ca\s*\+/.test(h) && !/^ca\s*\/\s*(mg|k|ctc)/.test(h)],
-  ['Mg',      h => /^mg\b/.test(h) && !/^mg\s*\/\s*(ctc|k)/.test(h)],
-  ['K',       h => /^k\b/.test(h) && h.includes('cmolc')],
-  ['S',       h => /^s\s*\(mg/.test(h)],
-  ['Cu',      h => /^cu\b/.test(h)],
-  ['Fe',      h => /^fe\b/.test(h)],
-  ['Mn',      h => /^mn\b/.test(h)],
-  ['Zn',      h => /^zn\b/.test(h)],
-  ['B',       h => /^b\s*\(mg/.test(h)],
-  ['P',       h => /^p\s*\(meh\)/.test(h)],
-  ['Na',      h => /^na\b/.test(h)],
-  ['T',       h => /^t\s*\(cmolc/.test(h)],
-  ['V',       h => /^v\s*\(%\)/.test(h)],
-  ['SatAl',   h => /sat\.?\s*al/.test(h)],
-  ['CaCTC',   h => /ca\s*\/\s*ctc/.test(h)],
-  ['MgCTC',   h => /mg\s*\/\s*ctc/.test(h)],
-  ['KCTC',    h => /^k\s*\/\s*ctc/.test(h)],
-  ['HAlCTC',  h => /h\s*\+\s*al\s*\/\s*ctc/.test(h)],
-  ['CaMgRatio', h => /^ca\s*\/\s*mg$/.test(h)],
-  ['CaK',     h => /^ca\s*\/\s*k$/.test(h)],
-  ['MgK',     h => /^mg\s*\/\s*k$/.test(h)],
-];
+  // ============================================================
+  // CONFIG / CONSTANTES
+  // ============================================================
+  const CANON_HEADERS = ['Lab','Id','Lote','Profundidade','Nome_Cliente','Fazenda','Material','Tipo_Analise',
+    'Laudo','Talhao','pH_CaCl2','pH_agua','Ca_Mg','Ca','Mg','Al','H_Al','K_cmolc','K_NH4Cl',
+    'P_meh','P_res','P_rem','S','MO','CO','B','Cu','Fe','Mn','Zn','Na','Argila','Silte','Areia',
+    'T','V_pct','Sat_Al_pct','Ca_CTC_pct','Mg_CTC_pct','K_CTC_pct','H_Al_CTC_pct','Ca_Mg_ratio','Ca_K_ratio','Mg_K_ratio'];
+  const TEXT_FIELDS = new Set(['Lab','Id','Lote','Profundidade','Nome_Cliente','Fazenda','Material','Tipo_Analise','Laudo','Talhao']);
+  const NUMERIC_FIELDS = CANON_HEADERS.filter(h=>!TEXT_FIELDS.has(h));
+  const EXCEL_ERRORS = new Set(['#REF!','#DIV/0!','#N/A','#NAME?','#NULL!','#NUM!','#VALUE!']);
+  const IGNORED_SHEETS = new Set(['comparação','comparacao','planilha1']);
 
-function normId(raw){
-  if (raw === null || raw === undefined) return null;
-  const s = String(raw).trim();
-  const m = s.match(/(\d{4,6})\s*$/);
-  return m ? parseInt(m[1],10) : null;
-}
-function colLetter(idx0){ return XLSX.utils.encode_col(idx0); }
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
-
-/* ---------------- MAIN FILE ---------------- */
-
-const dzMain = document.getElementById('dz-main');
-const inputMain = document.getElementById('input-main');
-dzMain.addEventListener('click', ()=>inputMain.click());
-['dragover'].forEach(ev=>dzMain.addEventListener(ev,e=>{e.preventDefault();dzMain.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>dzMain.addEventListener(ev,e=>{e.preventDefault();dzMain.classList.remove('drag');}));
-dzMain.addEventListener('drop', e=>{ if(e.dataTransfer.files[0]) loadMainFile(e.dataTransfer.files[0]); });
-inputMain.addEventListener('change', e=>{ if(e.target.files[0]) loadMainFile(e.target.files[0]); });
-
-function loadMainFile(file){
-  const reader = new FileReader();
-  reader.onload = e => {
-    const data = new Uint8Array(e.target.result);
-    const wb = XLSX.read(data, {type:'array', cellFormula:true});
-    state.mainWB = wb;
-    document.getElementById('main-status').innerHTML =
-      `<div class="file-chip"><span class="name">${esc(file.name)}</span><span class="status">carregado</span></div>`;
-
-    const sel = document.getElementById('sheet-select');
-    sel.innerHTML = '';
-    let bestGuess = wb.SheetNames[0];
-    let bestScore = -1;
-    wb.SheetNames.forEach(name=>{
-      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, defval:null, raw:true});
-      const hRow = findMainHeaderRow(aoa);
-      if (hRow >= 0 && hRow > bestScore){ bestScore = hRow; bestGuess = name; }
-      const opt = document.createElement('option');
-      opt.value = name; opt.textContent = name + (hRow>=0 ? '  (detectado)' : '');
-      sel.appendChild(opt);
-    });
-    sel.value = bestGuess;
-    sel.onchange = () => selectMainSheet(sel.value);
-    document.getElementById('main-config').classList.remove('hidden');
-    selectMainSheet(bestGuess);
+  const DEPENDENCIAS = {
+    T:            {comp:['Ca','Mg','K_cmolc','H_Al'], checks:['T (CTC pH7) vs SB+H+Al']},
+    Ca_Mg:        {comp:['Ca','Mg'],                  checks:['Ca+Mg vs Ca_reportado+Mg_reportado']},
+    V_pct:        {comp:['Ca','Mg','K_cmolc','T'],    checks:['V% (Saturação por bases) recalculada']},
+    Sat_Al_pct:   {comp:['Al','Ca','Mg','K_cmolc'],   checks:['Sat. Al% recalculada']},
+    Ca_CTC_pct:   {comp:['Ca','T'],                   checks:['Ca/CTC% vs Ca/T recalculado']},
+    Mg_CTC_pct:   {comp:['Mg','T'],                   checks:['Mg/CTC% vs Mg/T recalculado']},
+    K_CTC_pct:    {comp:['K_cmolc','T'],              checks:['K/CTC% vs K_cmolc/T recalculado']},
+    H_Al_CTC_pct: {comp:['H_Al','T'],                 checks:['H+Al/CTC% vs H_Al/T recalculado']},
+    Ca_Mg_ratio:  {comp:['Ca','Mg'],                  checks:['Ca/Mg ratio']},
+    Ca_K_ratio:   {comp:['Ca','K_cmolc'],             checks:['Ca/K ratio']},
+    Mg_K_ratio:   {comp:['Mg','K_cmolc'],             checks:['Mg/K ratio']},
   };
-  reader.readAsArrayBuffer(file);
-}
+  const PRIMARY_ATTRS = new Set(['pH_CaCl2','pH_agua','Ca','Mg','Al','H_Al','K_cmolc','K_NH4Cl','P_meh','S','B','Cu','Fe','Mn','Zn','Na']);
 
-function findMainHeaderRow(aoa){
-  for (let r=0; r<Math.min(aoa.length,30); r++){
-    const row = aoa[r] || [];
-    if (row.some(c => String(c ?? '').trim().toLowerCase() === 'lab')) return r;
+  // Intervalos de plausibilidade agronômica para micronutrientes (mg/dm³, extração Mehlich-1)
+  const MICRO_RANGES = [
+    ['B', 0.1, 3],
+    ['Cu', 0.1, 3],
+    ['Fe', 1, 500],
+    ['Mn', 1, 100],
+    ['Zn', 0.1, 3],
+  ];
+
+  // ============================================================
+  // HELPERS
+  // ============================================================
+  function isNum(v){ return typeof v==='number' && !isNaN(v); }
+  function round(v,d){ if(!isNum(v)) return v; const f=Math.pow(10,d); return Math.round(v*f)/f; }
+  function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+  function fmt(v){ return (v===null||v===undefined) ? '' : v; }
+
+  function quantileSorted(sorted,q){
+    const n=sorted.length;
+    if(n===0) return NaN;
+    if(n===1) return sorted[0];
+    const pos=(n-1)*q, base=Math.floor(pos), rest=pos-base;
+    return (base+1<n) ? sorted[base]+rest*(sorted[base+1]-sorted[base]) : sorted[base];
   }
-  return -1;
-}
-
-function selectMainSheet(name){
-  state.mainSheetName = name;
-  const aoa = XLSX.utils.sheet_to_json(state.mainWB.Sheets[name], {header:1, defval:null, raw:true});
-  state.mainAOA = aoa;
-  const hRow = findMainHeaderRow(aoa);
-  state.mainHeaderRow = hRow;
-  state.mainColMap = {};
-
-  if (hRow === -1){
-    document.getElementById('main-map-report').innerHTML =
-      `<div class="note" style="color:var(--rust);border-color:var(--rust);">Não encontrei uma coluna "Lab" nesta aba — escolha outra aba ou confira o arquivo.</div>`;
-    document.getElementById('btn-process').disabled = true;
-    return;
+  function groupBy(arr,keyFn){
+    const m=new Map();
+    for(const item of arr){ const k=keyFn(item); if(!m.has(k)) m.set(k,[]); m.get(k).push(item); }
+    return m;
   }
-
-  const headerRowVals = aoa[hRow].map(c => String(c ?? '').trim());
-  headerRowVals.forEach((h,i)=>{
-    if (h.toLowerCase() === 'lab'){ state.mainColMap['Lab'] = i; return; }
-    const hl = h.toLowerCase();
-    for (const [key, test] of MAIN_TARGETS){
-      if (state.mainColMap[key] !== undefined) continue;
-      if (test(hl)) { state.mainColMap[key] = i; break; }
+  function sanitize(v){
+    if(typeof v==='string'){
+      const t=v.trim();
+      if(EXCEL_ERRORS.has(t)) return `ERRO NA PLANILHA ORIGINAL (tipo ${t.replace(/#/g,'').replace(/!/g,'')})`;
     }
-  });
-
-  // find last data row
-  let lastRow = hRow;
-  for (let r=hRow+1; r<aoa.length; r++){
-    if (aoa[r] && aoa[r][state.mainColMap['Lab']] != null) lastRow = r;
+    return v;
   }
-  state.mainLastRow = lastRow;
+  function toNumberOrNull(v){
+    if(isNum(v)) return v;
+    if(typeof v==='string'){
+      const t=v.trim().replace(',', '.');
+      if(t==='') return null;
+      const f=parseFloat(t);
+      return isNaN(f) ? null : f;
+    }
+    return null;
+  }
 
-  renderMainMap();
-  updateProcessButton();
-}
+  // ============================================================
+  // 1) PARSING DOS ARQUIVOS
+  // ============================================================
+  async function parseFile(file){
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array', cellDates:false});
+    let sheetName = wb.SheetNames.find(n=>!IGNORED_SHEETS.has(String(n).trim().toLowerCase()));
+    if(!sheetName) sheetName = wb.SheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
 
-function renderMainMap(){
-  const rows = MAIN_TARGETS.map(([key])=>{
-    const idx = state.mainColMap[key];
-    const found = idx !== undefined;
-    return `<tr><td>${key}</td><td>${found ? colLetter(idx)+' — '+esc(state.mainAOA[state.mainHeaderRow][idx]) : '—'}</td>
-      <td>${found ? '<span class="pill">ok</span>' : '<span class="pill miss">não encontrada</span>'}</td></tr>`;
-  }).join('');
-  document.getElementById('main-map-report').innerHTML =
-    `<p style="font-size:12.5px;color:var(--muted);margin:12px 0 0;">
-      ${state.mainLastRow - state.mainHeaderRow} linhas de amostra detectadas · cabeçalho na linha ${state.mainHeaderRow+1}
-    </p>
-    <table class="map-table"><thead><tr><th>Campo</th><th>Coluna</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
-}
+    let headerIdx=-1;
+    for(let r=0;r<Math.min(10,aoa.length);r++){
+      if(aoa[r] && aoa[r][0]==='Lab'){ headerIdx=r; break; }
+    }
+    if(headerIdx===-1){
+      throw new Error(`"${file.name}": não encontrei a linha de cabeçalho com "Lab" na coluna A (primeiras 10 linhas). Verifique se o arquivo segue o layout padrão CENAA.`);
+    }
 
-/* ---------------- SOURCE FILES ---------------- */
+    const rows=[];
+    for(let r=headerIdx+1; r<aoa.length; r++){
+      const raw = aoa[r];
+      if(!raw) continue;
+      const rel = raw.slice(0,44);
+      const allEmpty = rel.every(v=>v===null||v===undefined||v==='');
+      if(allEmpty) continue;
+      if(rel[0]===null||rel[0]===undefined||rel[0]==='') continue;
+      const obj={};
+      CANON_HEADERS.forEach((h,i)=>{ obj[h]=sanitize(rel[i]); });
+      for(const nf of NUMERIC_FIELDS){ obj[nf]=toNumberOrNull(obj[nf]); }
+      if(!obj.Profundidade && obj.Profundidade!==0) obj.Profundidade='(nao informada)';
+      obj.Arquivo = file.name;
+      rows.push(obj);
+    }
+    return rows;
+  }
 
-const dzSrc = document.getElementById('dz-sources');
-const inputSrc = document.getElementById('input-sources');
-dzSrc.addEventListener('click', ()=>inputSrc.click());
-['dragover'].forEach(ev=>dzSrc.addEventListener(ev,e=>{e.preventDefault();dzSrc.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>dzSrc.addEventListener(ev,e=>{e.preventDefault();dzSrc.classList.remove('drag');}));
-dzSrc.addEventListener('drop', e=>{ e.preventDefault(); loadSourceFiles(e.dataTransfer.files); });
-inputSrc.addEventListener('change', e=>{ loadSourceFiles(e.target.files); });
+  // ============================================================
+  // 2) OUTLIERS ESTATÍSTICOS
+  // ============================================================
+  const IQR_MULT_MILD = 2.0;
+  const IQR_MULT_EXT = 4.0;
+  const MAD_THRESHOLD = 4.0;
+  const MIN_GROUP_SIZE = 5;
 
-function loadSourceFiles(fileList){
-  Array.from(fileList).forEach(file=>{
-    const reader = new FileReader();
-    reader.onload = e=>{
-      const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, {type:'array'});
-      const sheets = [];
-      wb.SheetNames.forEach(sn=>{
-        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, defval:null, raw:true});
-        const cls = classifySourceSheet(aoa, sn);
-        if (cls) sheets.push({sheetName:sn, ...cls, aoa});
-      });
-      state.sources.push({filename:file.name, sheets});
-      renderSourcesList();
-      updateProcessButton();
-    };
-    reader.readAsArrayBuffer(file);
-  });
-}
+  function detectOutliers(allRows, activeAttrs){
+    const outliers=[];
+    const groups = groupBy(allRows, r=>`${r.Arquivo}|||${r.Profundidade}`);
+    for(const groupRows of groups.values()){
+      for(const attr of activeAttrs){
+        const pairs = groupRows.filter(r=>isNum(r[attr])).map(r=>({v:r[attr], row:r}));
+        if(pairs.length<MIN_GROUP_SIZE) continue;
+        const sorted = pairs.map(p=>p.v).slice().sort((a,b)=>a-b);
+        const q1=quantileSorted(sorted,0.25), q3=quantileSorted(sorted,0.75), iqr=q3-q1;
+        const lowMild=q1-IQR_MULT_MILD*iqr, highMild=q3+IQR_MULT_MILD*iqr, lowExt=q1-IQR_MULT_EXT*iqr, highExt=q3+IQR_MULT_EXT*iqr;
+        const med=quantileSorted(sorted,0.5);
+        const absDevs = sorted.map(v=>Math.abs(v-med)).sort((a,b)=>a-b);
+        const mad = quantileSorted(absDevs,0.5);
+        const madScale = mad>0 ? mad*1.4826 : 0;
 
-function classifySourceSheet(aoa, sheetName){
-  const lowerName = sheetName.trim().toLowerCase();
-
-  // 1) header-based: ICP "Sample Id" sheets (macro or micro)
-  for (let r=0; r<Math.min(aoa.length,10); r++){
-    const row = (aoa[r]||[]).map(c=>String(c ?? '').trim());
-    const rowLower = row.map(s=>s.toLowerCase());
-    if (rowLower.some(c=>/sample\s*id/.test(c))){
-      const colMap = {};
-      row.forEach((h,i)=>{
-        const hl = h.toLowerCase();
-        if (/sample\s*id/.test(hl)) colMap.id = i;
-        else if (/^ca\b/.test(hl)) colMap.Ca = i;
-        else if (/^k\b/.test(hl)) colMap.K = i;
-        else if (/^na\b/.test(hl)) colMap.Na = i;
-        else if (/^al\b/.test(hl)) colMap.Al = i;
-        else if (/^mg\b/.test(hl)) colMap.Mg = i;
-        else if (/^cu\b/.test(hl)) colMap.Cu = i;
-        else if (/^fe\b/.test(hl)) colMap.Fe = i;
-        else if (/^mn\b/.test(hl)) colMap.Mn = i;
-        else if (/^zn\b/.test(hl)) colMap.Zn = i;
-        else if (/^b\s*249/.test(hl)) colMap.B = i;
-        else if (/^b\s*208/.test(hl) && colMap.B===undefined) colMap.B = i;
-        else if (/^p\b/.test(hl)) colMap.P = i;
-      });
-      if (colMap.id !== undefined && Object.keys(colMap).length>1){
-        return {type:'icp', headerRow:r, colMap};
+        for(const {v,row} of pairs){
+          const isMild = iqr>0 && (v<lowMild || v>highMild);
+          const isExt = iqr>0 && (v<lowExt || v>highExt);
+          const modZ = madScale>0 ? 0.6745*(v-med)/madScale : 0;
+          const isMad = Math.abs(modZ)>MAD_THRESHOLD;
+          if(isMild || isMad){
+            outliers.push({
+              Arquivo:row.Arquivo, Cliente:row.Nome_Cliente, Lote:row.Lote, Talhao:row.Talhao, Fazenda:row.Fazenda,
+              Profundidade:row.Profundidade, Id_Amostra:row.Id, Lab:row.Lab, Atributo:attr,
+              Valor:round(v,4), Mediana_Grupo:round(med,4),
+              Severidade: isExt ? 'EXTREMO' : (isMild ? 'MODERADO' : 'LEVE (MAD)'),
+            });
+          }
+        }
       }
     }
-    // Enxofre-type: ID AMOSTRAS + S
-    if (rowLower.some(c=>/id\s*amostras/.test(c))){
-      const colMap = {};
-      row.forEach((h,i)=>{
-        const hl = h.toLowerCase();
-        if (/id\s*amostras/.test(hl)) colMap.id = i;
-        else if (hl === 's' || /^s\s*\(/.test(hl)) colMap.S = i;
+    return outliers;
+  }
+
+  function computeGroupStats(allRows, activeAttrs){
+    // Mediana dentro do grupo Cliente+Profundidade (qualquer tamanho de grupo, sem o piso de MIN_GROUP_SIZE
+    // usado na detecção de outliers — aqui é só contexto informativo, não teste estatístico)
+    const groupMedian = new Map();
+    const groups = groupBy(allRows, r=>`${r.Arquivo}|||${r.Profundidade}`);
+    for(const [key, rows] of groups){
+      for(const attr of activeAttrs){
+        const vals = rows.map(r=>r[attr]).filter(isNum);
+        if(vals.length>0){
+          const sorted = vals.slice().sort((a,b)=>a-b);
+          groupMedian.set(`${key}|||${attr}`, quantileSorted(sorted,0.5));
+        }
+      }
+    }
+    // Média da profundidade considerando TODOS os clientes
+    const profMean = new Map();
+    const profGroups = groupBy(allRows, r=>r.Profundidade);
+    for(const [prof, rows] of profGroups){
+      for(const attr of activeAttrs){
+        const vals = rows.map(r=>r[attr]).filter(isNum);
+        if(vals.length>0) profMean.set(`${prof}|||${attr}`, vals.reduce((a,b)=>a+b,0)/vals.length);
+      }
+    }
+    return {groupMedian, profMean};
+  }
+
+  function attachGroupStats(rows, stats){
+    for(const r of rows){
+      if(!r.Atributo) continue;
+      const gKey = `${r.Arquivo}|||${r.Profundidade}|||${r.Atributo}`;
+      const pKey = `${r.Profundidade}|||${r.Atributo}`;
+      const med = stats.groupMedian.get(gKey);
+      const mean = stats.profMean.get(pKey);
+      r.Mediana_Grupo = isNum(med) ? round(med,4) : (r.Mediana_Grupo!==undefined ? r.Mediana_Grupo : null);
+      r.Media_Profundidade = isNum(mean) ? round(mean,4) : null;
+    }
+  }
+
+  // ============================================================
+  // 3) COERÊNCIA DE CÁLCULO + ADEQUAÇÃO NUTRICIONAL
+  // ============================================================
+  function runAgronomicChecks(rows){
+    const flags=[];
+    function addFlag(row, categoria, atributo, checagem, valorRep, valorCalc, severidade){
+      flags.push({
+        Arquivo:row.Arquivo, Cliente:row.Nome_Cliente, Lote:row.Lote, Talhao:row.Talhao, Fazenda:row.Fazenda,
+        Profundidade:row.Profundidade, Id_Amostra:row.Id, Lab:row.Lab,
+        Categoria:categoria, Atributo:atributo, Checagem:checagem, Valor_Reportado:valorRep, Valor_Esperado_Calculado:valorCalc, Severidade:severidade,
       });
-      if (colMap.id !== undefined && colMap.S !== undefined){
-        return {type:'enxofre', headerRow:r, colMap};
+    }
+
+    for(const row of rows){
+      const pHc=row.pH_CaCl2, pHa=row.pH_agua;
+      const Ca=row.Ca, Mg=row.Mg, Al=row.Al, HAl=row.H_Al, K=row.K_cmolc, Na=row.Na, T=row.T, V=row.V_pct, SatAl=row.Sat_Al_pct;
+      const CaMgRep=row.Ca_Mg;
+      const CaCTC=row.Ca_CTC_pct, MgCTC=row.Mg_CTC_pct, KCTC=row.K_CTC_pct, HAlCTC=row.H_Al_CTC_pct;
+      const CaMgRatioRep=row.Ca_Mg_ratio, CaKRatioRep=row.Ca_K_ratio, MgKRatioRep=row.Mg_K_ratio;
+      const KNH4=row.K_NH4Cl;
+      const CALC='Coerência de Cálculo', NUTRI='Adequação Nutricional (Cerrado)';
+
+      // 1. Delta pH
+      if(isNum(pHc)&&isNum(pHa)){
+        const delta=pHa-pHc;
+        if(delta<0.1) addFlag(row,CALC,'pH_agua','Delta pH (agua-CaCl2)', round(pHa,2), `${(pHc+0.3).toFixed(2)} a ${(pHc+1.0).toFixed(2)}`, delta>=0?'MODERADO':'EXTREMO');
+        else if(delta>1.4) addFlag(row,CALC,'pH_agua','Delta pH (agua-CaCl2)', round(pHa,2), `${(pHc+0.3).toFixed(2)} a ${(pHc+1.0).toFixed(2)}`, 'MODERADO');
+      }
+      // 2. pH extremo
+      if(isNum(pHc) && (pHc<4.0||pHc>7.3)) addFlag(row,CALC,'pH_CaCl2','pH(CaCl2) fora da faixa comum', round(pHc,2), '4,0 - 7,3', 'MODERADO');
+
+      // 3. Ca+Mg
+      if(isNum(CaMgRep)&&isNum(Ca)&&isNum(Mg)){
+        const calc=Ca+Mg;
+        if(calc>0 && Math.abs(calc-CaMgRep)/Math.max(calc,0.01)>0.05) addFlag(row,CALC,'Ca_Mg','Ca+Mg vs Ca_reportado+Mg_reportado', round(CaMgRep,3), round(calc,3), 'MODERADO');
+      }
+
+      // 4-7. T / V% / Sat.Al% / soma CTC (testando as 2 convenções de SB, com e sem Na)
+      let sbUsada=null;
+      if(isNum(Ca)&&isNum(Mg)&&isNum(K)&&isNum(HAl)&&isNum(T)){
+        const naV = isNum(Na) ? Na : 0;
+        const sbComNa=Ca+Mg+K+naV, sbSemNa=Ca+Mg+K;
+        const tCom=sbComNa+HAl, tSem=sbSemNa+HAl;
+        const erroCom = T>0 ? Math.abs(tCom-T)/T : 0, erroSem = T>0 ? Math.abs(tSem-T)/T : 0;
+        const melhorErro = Math.min(erroCom, erroSem);
+        sbUsada = erroCom<=erroSem ? sbComNa : sbSemNa;
+        const tUsado = erroCom<=erroSem ? tCom : tSem;
+        if(melhorErro>0.03) addFlag(row,CALC,'T','T (CTC pH7) vs SB+H+Al', round(T,3), round(tUsado,3), 'MODERADO');
+
+        if(isNum(V) && T>0){
+          const vCalc = sbUsada/T*100;
+          if(Math.abs(vCalc-V)>2) addFlag(row,CALC,'V_pct','V% (Saturação por bases) recalculada', round(V,2), round(vCalc,2), 'MODERADO');
+        }
+        if(isNum(Al)){
+          const denom=sbUsada+Al;
+          if(denom>0 && isNum(SatAl)){
+            const satalCalc = Al/denom*100;
+            if(Math.abs(satalCalc-SatAl)>2) addFlag(row,CALC,'Sat_Al_pct','Sat. Al% recalculada', round(SatAl,2), round(satalCalc,2), 'MODERADO');
+          }
+        }
+        if(isNum(CaCTC)&&isNum(MgCTC)&&isNum(KCTC)&&isNum(HAlCTC)){
+          const naIncluido = (sbUsada===sbComNa) && naV>0;
+          const naCTC = (T>0 && naIncluido) ? naV/T*100 : 0;
+          const soma = CaCTC+MgCTC+KCTC+HAlCTC+naCTC;
+          if(soma<97||soma>102){
+            const sev = (soma>90 && soma<105) ? 'MODERADO' : 'EXTREMO';
+            addFlag(row,CALC,'Ca_CTC_pct+Mg_CTC_pct+K_CTC_pct+H_Al_CTC_pct','Soma Ca/CTC+Mg/CTC+K/CTC+H+Al/CTC(+Na/CTC)', round(soma,2), '~100%', sev);
+          }
+        }
+      }
+
+      // frações individuais da CTC
+      if(isNum(T) && T>0){
+        const combos = [['Ca',Ca,CaCTC,'Ca/CTC%','Ca_CTC_pct'],['Mg',Mg,MgCTC,'Mg/CTC%','Mg_CTC_pct'],['K_cmolc',K,KCTC,'K/CTC%','K_CTC_pct'],['H_Al',HAl,HAlCTC,'H+Al/CTC%','H_Al_CTC_pct']];
+        for(const [compName, compV, ctcV, nome, atributoKey] of combos){
+          if(isNum(compV)&&isNum(ctcV)){
+            const calc = compV/T*100;
+            if(Math.abs(calc-ctcV)>1.0){
+              const sev = Math.abs(calc-ctcV)<=3 ? 'MODERADO' : 'EXTREMO';
+              addFlag(row,CALC,atributoKey, `${nome} vs ${compName}/T recalculado`, round(ctcV,3), round(calc,3), sev);
+            }
+          }
+        }
+      }
+
+      // Al residual com pH alto
+      if(isNum(pHc)&&isNum(Al)){
+        if(pHc>5.5 && Al>0.3) addFlag(row,CALC,'Al','Al elevado com pH alto', round(Al,3), '~0', 'MODERADO');
+        else if(pHc>5.5 && Al>0.1) addFlag(row,CALC,'Al','Al residual com pH alto', round(Al,3), '~0', 'LEVE');
+      }
+
+      // razões Ca/Mg, Ca/K, Mg/K
+      if(isNum(Ca)&&isNum(Mg)&&Mg>0&&isNum(CaMgRatioRep)){
+        const calc=Ca/Mg;
+        if(Math.abs(calc-CaMgRatioRep)/Math.max(calc,0.01)>0.15) addFlag(row,CALC,'Ca_Mg_ratio','Ca/Mg ratio', round(CaMgRatioRep,2), round(calc,2), 'LEVE');
+      }
+      if(isNum(Ca)&&isNum(K)&&K>0&&isNum(CaKRatioRep)){
+        const calc=Ca/K;
+        if(Math.abs(calc-CaKRatioRep)/Math.max(calc,0.01)>0.15) addFlag(row,CALC,'Ca_K_ratio','Ca/K ratio', round(CaKRatioRep,2), round(calc,2), 'LEVE');
+      }
+      if(isNum(Mg)&&isNum(K)&&K>0&&isNum(MgKRatioRep)){
+        const calc=Mg/K;
+        if(Math.abs(calc-MgKRatioRep)/Math.max(calc,0.01)>0.15) addFlag(row,CALC,'Mg_K_ratio','Mg/K ratio', round(MgKRatioRep,2), round(calc,2), 'LEVE');
+      }
+
+      // fator de conversão de K
+      if(isNum(K)&&isNum(KNH4)&&K>0){
+        const fator = KNH4/K;
+        if(fator<350||fator>430) addFlag(row,CALC,'K_cmolc','K (cmolc) vs K (NH4Cl mg/dm3)', round(K,3), round(KNH4/391,3), 'MODERADO');
+      }
+
+      // valores negativos
+      for(const col of ['Ca','Mg','Al','H_Al','K_cmolc','K_NH4Cl','P_meh','S','B','Cu','Fe','Mn','Zn','Na','T']){
+        const v = row[col];
+        if(isNum(v) && v<0) addFlag(row,CALC,col, `${col} negativo`, v, '>= 0', 'EXTREMO');
+      }
+
+      // combinações V% x pH incoerentes
+      if(isNum(V)&&isNum(pHc)){
+        if(V>75 && pHc<4.6) addFlag(row,CALC,'V_pct','V% alto com pH baixo', `V=${V.toFixed(1)}%, pH=${pHc.toFixed(2)}`, 'combinação incomum', 'LEVE');
+        if(V<30 && pHc>6.0) addFlag(row,CALC,'V_pct','V% baixo com pH alto', `V=${V.toFixed(1)}%, pH=${pHc.toFixed(2)}`, 'combinação incomum', 'LEVE');
+      }
+
+      // -------- Adequação nutricional absoluta (Cerrado — Sousa & Lobato, 2002) --------
+      if(isNum(Mg)){
+        if(Mg<0.15) addFlag(row,NUTRI,'Mg','Mg trocável muito baixo', round(Mg,3), '>= 0,5 (adequado)', 'EXTREMO');
+        else if(Mg<0.5) addFlag(row,NUTRI,'Mg','Mg trocável baixo', round(Mg,3), '0,5 a 2,0 (adequado)', 'MODERADO');
+      }
+      if(isNum(Ca)){
+        if(Ca<0.5) addFlag(row,NUTRI,'Ca','Ca trocável muito baixo', round(Ca,3), '1,5 a 7,0 (adequado)', 'EXTREMO');
+        else if(Ca<1.5) addFlag(row,NUTRI,'Ca','Ca trocável baixo', round(Ca,3), '1,5 a 7,0 (adequado)', 'MODERADO');
+      }
+      if(isNum(MgCTC)){
+        if(MgCTC<5) addFlag(row,NUTRI,'Mg_CTC_pct','Saturação de Mg na CTC muito baixa', round(MgCTC,2), '>= 8-10%', 'EXTREMO');
+        else if(MgCTC<8) addFlag(row,NUTRI,'Mg_CTC_pct','Saturação de Mg na CTC baixa', round(MgCTC,2), '>= 8-10%', 'MODERADO');
+      }
+      if(isNum(CaMgRatioRep)){
+        if(CaMgRatioRep>15) addFlag(row,NUTRI,'Ca_Mg_ratio','Razão Ca/Mg muito desequilibrada', round(CaMgRatioRep,2), '~3 a 5', 'EXTREMO');
+        else if(CaMgRatioRep>10) addFlag(row,NUTRI,'Ca_Mg_ratio','Razão Ca/Mg desequilibrada', round(CaMgRatioRep,2), '~3 a 5', 'MODERADO');
+      }
+
+      // -------- Plausibilidade de micronutrientes (mg/dm³, extração Mehlich-1) --------
+      // Intervalos de referência definidos pelo usuário para B, Cu, Fe, Mn e Zn.
+      for(const [microAttr, minV, maxV] of MICRO_RANGES){
+        const v = row[microAttr];
+        if(!isNum(v)) continue;
+        if(v < minV){
+          const ratio = v / minV;
+          const sev = ratio < 0.5 ? 'EXTREMO' : 'MODERADO';
+          addFlag(row,NUTRI,microAttr, `${microAttr} abaixo do intervalo usual (${minV} a ${maxV} mg/dm³)`, round(v,3), `${minV} a ${maxV}`, sev);
+        } else if(v > maxV){
+          const ratio = v / maxV;
+          const sev = ratio > 2 ? 'EXTREMO' : 'MODERADO';
+          addFlag(row,NUTRI,microAttr, `${microAttr} acima do intervalo usual (${minV} a ${maxV} mg/dm³)`, round(v,3), `${minV} a ${maxV}`, sev);
+        }
+      }
+    }
+    return flags;
+  }
+
+  // ============================================================
+  // 3b) INVERSÃO DE PROFUNDIDADE (tópico separado — não entra em Inconsistências Agronômicas)
+  // Regra: 0 a 10 > 10 a 20 > 20 a 40, comparando o VALOR REPORTADO (não mediana/agregado) de duas
+  // amostras do MESMO PONTO — o campo "Id" identifica o ponto de amostragem e se repete entre as
+  // profundidades desse ponto, enquanto "Lab" é o código específico de cada amostra/profundidade.
+  // Aplicado apenas a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T — a pedido do usuário.
+  // ============================================================
+  const DEPTH_ORDER = ['0 a 10', '10 a 20', '20 a 40'];
+  const MONOTONICITY_INCLUDE = new Set(['pH_CaCl2','pH_agua','Ca','Mg','K_cmolc','K_NH4Cl','P_meh','P_res','P_rem','T']);
+
+  function runDepthMonotonicityChecks(allRows, activeAttrs){
+    const flags=[];
+    const attrsToCheck = activeAttrs.filter(a=>MONOTONICITY_INCLUDE.has(a));
+    const byArquivo = groupBy(allRows, r=>r.Arquivo);
+
+    for(const [arquivo, rows] of byArquivo){
+      // agrupa por ponto de amostragem (mesmo Id) dentro do cliente
+      const byId = groupBy(rows.filter(r=>r.Id!==null && r.Id!==undefined && r.Id!==''), r=>r.Id);
+      for(const [idKey, pointRows] of byId){
+        // uma linha por profundidade padrão nesse ponto (se houver duplicata na mesma profundidade, usa a primeira)
+        const byDepth = new Map();
+        for(const d of DEPTH_ORDER){
+          const match = pointRows.find(r=>r.Profundidade===d);
+          if(match) byDepth.set(d, match);
+        }
+        if(byDepth.size<2) continue; // precisa de pelo menos 2 profundidades padrão nesse ponto
+
+        for(const attr of attrsToCheck){
+          const available = DEPTH_ORDER.map(d=>({depth:d, row:byDepth.get(d)})).filter(x=>x.row && isNum(x.row[attr]));
+          if(available.length<2) continue;
+
+          for(let i=0;i<available.length-1;i++){
+            const raso = available[i], fundo = available[i+1];
+            const vRaso = raso.row[attr], vFundo = fundo.row[attr];
+            if(vRaso <= vFundo){
+              const diff = vFundo - vRaso;
+              const relDiff = diff / Math.max(Math.abs(vRaso), 0.01);
+              const severidade = relDiff>0.3 ? 'EXTREMO' : 'MODERADO';
+              flags.push({
+                Arquivo: arquivo, Cliente: raso.row.Nome_Cliente, Lote: raso.row.Lote,
+                Talhao: raso.row.Talhao, Fazenda: raso.row.Fazenda,
+                Profundidade: `${raso.depth} vs ${fundo.depth}`,
+                Atributo: attr,
+                Id: idKey, Lab_Raso: raso.row.Lab, Valor_Raso: round(vRaso,3),
+                Lab_Fundo: fundo.row.Lab, Valor_Fundo: round(vFundo,3),
+                Checagem: 'Inversão de profundidade (valor não decresce com a profundidade)',
+                Valor_Esperado_Calculado: `${raso.depth} > ${fundo.depth}`,
+                Severidade: severidade,
+              });
+            }
+          }
+        }
+      }
+    }
+    return flags;
+  }
+
+  // ============================================================
+  // 4) DIAGNÓSTICO DE CAUSA RAIZ
+  // ============================================================
+  function diagnoseOutliers(outliers, flags){
+    const outlierKeysByAttr = new Map();
+    for(const o of outliers){
+      if(!outlierKeysByAttr.has(o.Atributo)) outlierKeysByAttr.set(o.Atributo, new Set());
+      outlierKeysByAttr.get(o.Atributo).add(`${o.Arquivo}|||${o.Lab}`);
+    }
+    const flagKeysByCheck = new Map();
+    for(const f of flags){
+      if(f.Categoria!=='Coerência de Cálculo') continue;
+      if(!flagKeysByCheck.has(f.Checagem)) flagKeysByCheck.set(f.Checagem, new Set());
+      flagKeysByCheck.get(f.Checagem).add(`${f.Arquivo}|||${f.Lab}`);
+    }
+    for(const o of outliers){
+      const key = `${o.Arquivo}|||${o.Lab}`;
+      if(PRIMARY_ATTRS.has(o.Atributo)){
+        o.Diagnostico_Causa_Raiz = 'Atributo primário (medido em laboratório) — outlier deve ser investigado na amostra física/metodologia analítica';
+      } else if(DEPENDENCIAS[o.Atributo]){
+        const {comp, checks} = DEPENDENCIAS[o.Atributo];
+        const compsOut = comp.filter(c => outlierKeysByAttr.has(c) && outlierKeysByAttr.get(c).has(key));
+        const formulaInconsistente = checks.some(chk => flagKeysByCheck.has(chk) && flagKeysByCheck.get(chk).has(key));
+        if(formulaInconsistente){
+          o.Diagnostico_Causa_Raiz = `POSSÍVEL ERRO DE CÁLCULO/DIGITAÇÃO — o valor de ${o.Atributo} não bate com o recálculo a partir de seus componentes. Corrigir a CÉLULA DERIVADA regerando a partir das primárias (nunca editar ${o.Atributo} isoladamente).`;
+        } else if(compsOut.length>0){
+          o.Diagnostico_Causa_Raiz = `OUTLIER HERDADO DE COMPONENTE — ${compsOut.join(', ')} também é outlier nesta amostra; a fórmula está correta, então ${o.Atributo} está anômalo porque o(s) componente(s) já é(são) anômalo(s). Investigar/tratar o componente primário, não a razão.`;
+        } else {
+          o.Diagnostico_Causa_Raiz = `OUTLIER REAL DE RELAÇÃO — componentes (${comp.join(', ')}) são individualmente normais, e a fórmula confere. A combinação específica desta amostra é que é atípica. NÃO editar; é um sinal agronômico genuíno para investigar em campo, não um erro de dado.`;
+        }
+      } else {
+        o.Diagnostico_Causa_Raiz = 'Atributo derivado sem mapeamento de dependência definido';
       }
     }
   }
 
-  // 2) pH sheet (deep header, e.g. INFOLAB template)
-  if (lowerName === 'ph'){
-    for (let r=0; r<Math.min(aoa.length,150); r++){
-      const row = (aoa[r]||[]).map(c=>String(c ?? '').trim());
-      const rowLower = row.map(s=>s.toLowerCase());
-      if (rowLower.some(c=>/ph\s*cacl2/.test(c)) && rowLower.some(c=>/h\s*\+\s*al/.test(c))){
-        const colMap = {id:0};
-        let lastAl;
-        row.forEach((h,i)=>{
-          const hl = h.toLowerCase();
-          if (/^ph\s*cacl2/.test(hl)) colMap.phCaCl2 = i;
-          else if (/^ph\s*(h2o|água|agua)/.test(hl)) colMap.phAgua = i;
-          else if (/^h\s*\+\s*al/.test(hl)) colMap.HAl = i;
-          else if (hl === 'al') lastAl = i;
+  // ============================================================
+  // 5) RESUMO POR CLIENTE
+  // ============================================================
+  function buildSummary(allRows, outliers, flags, depthFlags, activeAttrs){
+    const byArquivo = groupBy(allRows, r=>r.Arquivo);
+    const out=[];
+    for(const [arq, rs] of byArquivo){
+      const nAmostras = rs.length;
+      const profundidades = [...new Set(rs.map(r=>r.Profundidade))].sort().join(', ');
+      const nOut = outliers.filter(o=>o.Arquivo===arq).length;
+      const nCalc = flags.filter(f=>f.Arquivo===arq && f.Categoria==='Coerência de Cálculo').length;
+      const nNutri = flags.filter(f=>f.Arquivo===arq && f.Categoria==='Adequação Nutricional (Cerrado)').length;
+      const nProf = depthFlags.filter(f=>f.Arquivo===arq).length;
+      const pct = activeAttrs.length>0 ? (nOut/(nAmostras*activeAttrs.length)*100) : 0;
+      out.push({
+        Arquivo:arq, Cliente:rs[0].Nome_Cliente, Lote:rs[0].Lote, N_amostras:nAmostras, Profundidades:profundidades,
+        N_outliers_estatisticos:nOut, N_inconsist_calculo:nCalc, N_inadequacao_nutricional:nNutri,
+        N_inversao_profundidade:nProf, Pct_outliers:round(pct,2),
+      });
+    }
+    out.sort((a,b)=> (a.Cliente||'').localeCompare(b.Cliente||''));
+    return out;
+  }
+
+  // ============================================================
+  // ESTADO / UI
+  // ============================================================
+  let uploadedFiles = [];
+  let result = null;
+
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  const browseBtn = document.getElementById('browseBtn');
+  const fileListEl = document.getElementById('fileList');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const statusMsg = document.getElementById('statusMsg');
+  const resultsSection = document.getElementById('resultsSection');
+  const kpisEl = document.getElementById('kpis');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  browseBtn.addEventListener('click', ()=>fileInput.click());
+  dropzone.addEventListener('click', (e)=>{ if(e.target!==browseBtn) fileInput.click(); });
+  dropzone.addEventListener('dragover', e=>{ e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', e=>{
+    e.preventDefault(); dropzone.classList.remove('drag');
+    addFiles([...e.dataTransfer.files].filter(f=>f.name.toLowerCase().endsWith('.xlsx')));
+  });
+  fileInput.addEventListener('change', ()=>{ addFiles([...fileInput.files]); fileInput.value=''; });
+
+  function addFiles(files){
+    for(const f of files){
+      if(!uploadedFiles.some(u=>u.name===f.name && u.size===f.size)) uploadedFiles.push(f);
+    }
+    renderFileList();
+  }
+  function renderFileList(){
+    fileListEl.innerHTML='';
+    uploadedFiles.forEach((f,i)=>{
+      const li=document.createElement('li');
+      const nameSpan=document.createElement('span'); nameSpan.className='fname'; nameSpan.textContent=f.name;
+      const sizeSpan=document.createElement('span'); sizeSpan.className='fsize'; sizeSpan.textContent=(f.size/1024).toFixed(0)+' KB';
+      const rmBtn=document.createElement('button'); rmBtn.textContent='✕'; rmBtn.title='Remover';
+      rmBtn.addEventListener('click', ()=>{ uploadedFiles.splice(i,1); renderFileList(); });
+      li.append(nameSpan, sizeSpan, rmBtn);
+      fileListEl.appendChild(li);
+    });
+    analyzeBtn.disabled = uploadedFiles.length===0;
+  }
+
+  analyzeBtn.addEventListener('click', runAnalysis);
+
+  async function runAnalysis(){
+    analyzeBtn.disabled=true;
+    statusMsg.className='status-msg';
+    statusMsg.textContent='Lendo arquivos...';
+    resultsSection.hidden=true;
+
+    let allRows=[];
+    const warnings=[];
+    for(const file of uploadedFiles){
+      try{
+        const rows = await parseFile(file);
+        allRows = allRows.concat(rows);
+      }catch(err){
+        warnings.push(err.message);
+      }
+    }
+    if(allRows.length===0){
+      statusMsg.className='status-msg err';
+      statusMsg.textContent = warnings.length ? warnings.join(' | ') : 'Nenhuma amostra válida encontrada nos arquivos enviados.';
+      analyzeBtn.disabled=false;
+      return;
+    }
+
+    statusMsg.textContent='Calculando outliers...';
+    await new Promise(r=>setTimeout(r,10)); // deixa o navegador pintar o status
+
+    const activeAttrs = NUMERIC_FIELDS.filter(f=>allRows.some(r=>isNum(r[f])));
+    const groupStats = computeGroupStats(allRows, activeAttrs);
+    const outliers = detectOutliers(allRows, activeAttrs);
+    attachGroupStats(outliers, groupStats);
+
+    statusMsg.textContent='Checando coerência agronômica...';
+    await new Promise(r=>setTimeout(r,10));
+    const flags = runAgronomicChecks(allRows);
+    attachGroupStats(flags, groupStats);
+
+    statusMsg.textContent='Checando ordem de profundidade...';
+    await new Promise(r=>setTimeout(r,10));
+    const depthFlags = runDepthMonotonicityChecks(allRows, activeAttrs);
+
+    statusMsg.textContent='Diagnosticando causa raiz...';
+    await new Promise(r=>setTimeout(r,10));
+    diagnoseOutliers(outliers, flags);
+
+    const summary = buildSummary(allRows, outliers, flags, depthFlags, activeAttrs);
+
+    result = {allRows, activeAttrs, outliers, flags, depthFlags, summary};
+
+    let msg = `${allRows.length} amostras em ${uploadedFiles.length} arquivo(s) analisadas.`;
+    if(warnings.length) msg += ` ${warnings.length} arquivo(s) com problema: ${warnings.join(' | ')}`;
+    statusMsg.className = warnings.length ? 'status-msg err' : 'status-msg';
+    statusMsg.textContent = msg;
+
+    renderResults();
+    analyzeBtn.disabled=false;
+  }
+
+  // ============================================================
+  // RENDER DE RESULTADOS
+  // ============================================================
+  function renderResults(){
+    resultsSection.hidden=false;
+
+    const nCalc = result.flags.filter(f=>f.Categoria==='Coerência de Cálculo').length;
+    const nNutri = result.flags.filter(f=>f.Categoria==='Adequação Nutricional (Cerrado)').length;
+    const nProf = result.depthFlags.length;
+    kpisEl.innerHTML='';
+    const kpis = [
+      [result.summary.length, 'Clientes/lotes'],
+      [result.allRows.length, 'Amostras'],
+      [result.outliers.length, 'Outliers estatísticos'],
+      [nCalc, 'Inconsist. de cálculo'],
+      [nNutri, 'Inadequação nutricional'],
+      [nProf, 'Inversão de profundidade'],
+    ];
+    for(const [n,l] of kpis){
+      const div=document.createElement('div'); div.className='kpi';
+      div.innerHTML = `<div class="n">${n.toLocaleString('pt-BR')}</div><div class="l">${l}</div>`;
+      kpisEl.appendChild(div);
+    }
+
+    // Resumo
+    const panelResumo = document.getElementById('panel-resumo');
+    panelResumo.innerHTML='';
+    buildTablePanel(panelResumo, {
+      rows: result.summary,
+      columns: [
+        {key:'Cliente', label:'Cliente', width:190}, {key:'Lote', label:'Lote', width:60},
+        {key:'N_amostras', label:'N Amostras', width:90}, {key:'Profundidades', label:'Profundidades', width:170},
+        {key:'N_outliers_estatisticos', label:'N Outliers', width:90},
+        {key:'N_inconsist_calculo', label:'N Inconsist. Cálculo', width:130},
+        {key:'N_inadequacao_nutricional', label:'N Inadequação Nutric.', width:140},
+        {key:'N_inversao_profundidade', label:'N Inversão Profundidade', width:140},
+        {key:'Pct_outliers', label:'% Outliers', width:90},
+      ],
+      severityCol:null, clientFilter:false,
+    });
+
+    // Outliers
+    const panelOut = document.getElementById('panel-outliers');
+    panelOut.innerHTML='';
+    buildTablePanel(panelOut, {
+      rows: result.outliers,
+      columns: [
+        {key:'Cliente', label:'Cliente', width:150}, {key:'Lote', label:'Lote', width:55},
+        {key:'Profundidade', label:'Profundidade', width:95}, {key:'Id_Amostra', label:'Id', width:55},
+        {key:'Lab', label:'Lab', width:90}, {key:'Atributo', label:'Atributo', width:105},
+        {key:'Valor', label:'Valor', width:75}, {key:'Mediana_Grupo', label:'Mediana Grupo', width:95},
+        {key:'Media_Profundidade', label:'Média Profundidade', width:105}, {key:'Severidade', label:'Severidade', width:90},
+        {key:'Diagnostico_Causa_Raiz', label:'Diagnóstico Causa Raiz', width:330},
+      ],
+      severityCol:'Severidade', clientFilter:true, attributeFilter:true,
+    });
+
+    // Inconsistências agronômicas
+    const panelAgro = document.getElementById('panel-agro');
+    panelAgro.innerHTML='';
+    buildTablePanel(panelAgro, {
+      rows: result.flags,
+      columns: [
+        {key:'Cliente', label:'Cliente', width:135}, {key:'Lote', label:'Lote', width:50},
+        {key:'Profundidade', label:'Profundidade', width:85}, {key:'Id_Amostra', label:'Id', width:50},
+        {key:'Lab', label:'Lab', width:100}, {key:'Atributo', label:'Atributo', width:100},
+        {key:'Checagem', label:'Checagem', width:190}, {key:'Valor_Reportado', label:'Valor Reportado', width:95},
+        {key:'Valor_Esperado_Calculado', label:'Valor Esperado', width:95},
+        {key:'Mediana_Grupo', label:'Mediana Grupo', width:85}, {key:'Media_Profundidade', label:'Média Profundidade', width:95},
+        {key:'Severidade', label:'Severidade', width:110},
+      ],
+      severityCol:'Severidade', clientFilter:true, attributeFilter:true, categoryFilter:true,
+    });
+
+    // Inversão de profundidade
+    const panelProf = document.getElementById('panel-profundidade');
+    panelProf.innerHTML='';
+    const introProf = document.createElement('p');
+    introProf.style.cssText='font-size:13px;color:var(--muted);margin:0 0 12px;';
+    introProf.textContent='Compara o valor reportado de duas amostras do mesmo ponto (mesmo Id, profundidades diferentes) para pH, Ca, Mg, K, P e T. Alerta quando a amostra mais profunda tem valor igual ou maior que a mais rasa — o esperado agronomicamente é que esses atributos decresçam com a profundidade.';
+    panelProf.appendChild(introProf);
+    buildTablePanel(panelProf, {
+      rows: result.depthFlags,
+      columns: [
+        {key:'Cliente', label:'Cliente', width:170}, {key:'Lote', label:'Lote', width:60},
+        {key:'Atributo', label:'Atributo', width:95}, {key:'Profundidade', label:'Profundidades Comparadas', width:135},
+        {key:'Id', label:'Id', width:65},
+        {key:'Lab_Raso', label:'Lab (raso)', width:85}, {key:'Valor_Raso', label:'Valor (raso)', width:80},
+        {key:'Lab_Fundo', label:'Lab (fundo)', width:85}, {key:'Valor_Fundo', label:'Valor (fundo)', width:80},
+        {key:'Valor_Esperado_Calculado', label:'Esperado', width:110},
+        {key:'Severidade', label:'Severidade', width:105},
+      ],
+      severityCol:'Severidade', clientFilter:true, attributeFilter:true,
+    });
+  }
+
+  function buildTablePanel(container, {rows, columns, severityCol, clientFilter, attributeFilter, categoryFilter}){
+    let filtered = rows;
+    let currentPage = 1;
+    const pageSize = 100;
+
+    const filterBar = document.createElement('div'); filterBar.className='filter-bar';
+    let clientSel=null, sevSel=null, attrSel=null;
+    if(clientFilter){
+      const clients = [...new Set(rows.map(r=>r.Cliente).filter(Boolean))].sort();
+      clientSel = document.createElement('select');
+      const optAll = document.createElement('option'); optAll.value=''; optAll.textContent='Todos os clientes';
+      clientSel.appendChild(optAll);
+      clients.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; clientSel.appendChild(o); });
+      filterBar.appendChild(clientSel);
+    }
+    if(attributeFilter){
+      const attrs = [...new Set(rows.map(r=>r.Atributo).filter(Boolean))].sort();
+      attrSel = document.createElement('select');
+      const optAll = document.createElement('option'); optAll.value=''; optAll.textContent='Todos os atributos';
+      attrSel.appendChild(optAll);
+      attrs.forEach(a=>{ const o=document.createElement('option'); o.value=a; o.textContent=a; attrSel.appendChild(o); });
+      filterBar.appendChild(attrSel);
+    }
+    let catSel=null;
+    if(categoryFilter){
+      const cats = [...new Set(rows.map(r=>r.Categoria).filter(Boolean))].sort();
+      catSel = document.createElement('select');
+      const optAll = document.createElement('option'); optAll.value=''; optAll.textContent='Todas as regras';
+      catSel.appendChild(optAll);
+      cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; catSel.appendChild(o); });
+      filterBar.appendChild(catSel);
+    }
+    if(severityCol){
+      const sevs = ['EXTREMO','MODERADO','LEVE','LEVE (MAD)'].filter(s=>rows.some(r=>r[severityCol]===s));
+      sevSel = document.createElement('select');
+      const optAll = document.createElement('option'); optAll.value=''; optAll.textContent='Todas as severidades';
+      sevSel.appendChild(optAll);
+      sevs.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sevSel.appendChild(o); });
+      filterBar.appendChild(sevSel);
+    }
+    const searchInput = document.createElement('input');
+    searchInput.type='search'; searchInput.placeholder='Buscar...';
+    filterBar.appendChild(searchInput);
+    const countEl = document.createElement('span'); countEl.className='count-label';
+    filterBar.appendChild(countEl);
+
+    const tableWrap = document.createElement('div'); tableWrap.className='table-wrap';
+    const table = document.createElement('table');
+    const totalWidth = columns.reduce((s,c)=>s+(c.width||120), 0);
+    table.style.width = '100%';
+    table.style.tableLayout = 'fixed';
+    const colgroup = document.createElement('colgroup');
+    columns.forEach(c=>{ const col=document.createElement('col'); col.style.width=((c.width||120)/totalWidth*100)+'%'; colgroup.appendChild(col); });
+    table.appendChild(colgroup);
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+    columns.forEach(c=>{ const th=document.createElement('th'); th.textContent=c.label; trh.appendChild(th); });
+    thead.appendChild(trh);
+    const tbody = document.createElement('tbody');
+    table.append(thead, tbody);
+    tableWrap.appendChild(table);
+
+    const pager = document.createElement('div'); pager.className='pager';
+    const prevBtn = document.createElement('button'); prevBtn.type='button'; prevBtn.textContent='‹ Anterior';
+    const pageLabel = document.createElement('span');
+    const nextBtn = document.createElement('button'); nextBtn.type='button'; nextBtn.textContent='Próxima ›';
+    pager.append(prevBtn, pageLabel, nextBtn);
+
+    container.append(filterBar, tableWrap, pager);
+
+    function applyFilters(){
+      const cVal = clientSel ? clientSel.value : '';
+      const aVal = attrSel ? attrSel.value : '';
+      const catVal = catSel ? catSel.value : '';
+      const sVal = sevSel ? sevSel.value : '';
+      const q = searchInput.value.trim().toLowerCase();
+      filtered = rows.filter(r=>{
+        if(cVal && r.Cliente!==cVal) return false;
+        if(aVal && r.Atributo!==aVal) return false;
+        if(catVal && r.Categoria!==catVal) return false;
+        if(sVal && r[severityCol]!==sVal) return false;
+        if(q){
+          const hay = columns.map(c=>String(r[c.key]??'')).join(' ').toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      currentPage=1;
+      render();
+    }
+
+    function render(){
+      countEl.textContent = `${filtered.length.toLocaleString('pt-BR')} registro(s)`;
+      const totalPages = Math.max(1, Math.ceil(filtered.length/pageSize));
+      if(currentPage>totalPages) currentPage=totalPages;
+      const start=(currentPage-1)*pageSize;
+      const pageRows = filtered.slice(start, start+pageSize);
+      tbody.innerHTML='';
+      const frag = document.createDocumentFragment();
+      for(const r of pageRows){
+        const tr=document.createElement('tr');
+        columns.forEach(c=>{
+          const td=document.createElement('td');
+          const val = r[c.key];
+          if(c.key===severityCol && val){
+            const span=document.createElement('span');
+            span.className='badge badge-'+String(val).replace(/[^A-Z]/g,'');
+            span.textContent=val;
+            td.appendChild(span);
+          } else {
+            td.textContent = fmt(val);
+          }
+          tr.appendChild(td);
         });
-        if (lastAl !== undefined) colMap.Al = lastAl;
-        return {type:'ph', headerRow:r, colMap};
+        frag.appendChild(tr);
       }
+      tbody.appendChild(frag);
+      pageLabel.textContent = `Página ${currentPage} de ${totalPages}`;
+      prevBtn.disabled = currentPage<=1;
+      nextBtn.disabled = currentPage>=totalPages;
     }
+
+    if(clientSel) clientSel.addEventListener('change', applyFilters);
+    if(attrSel) attrSel.addEventListener('change', applyFilters);
+    if(catSel) catSel.addEventListener('change', applyFilters);
+    if(sevSel) sevSel.addEventListener('change', applyFilters);
+    searchInput.addEventListener('input', debounce(applyFilters,200));
+    prevBtn.addEventListener('click', ()=>{ if(currentPage>1){ currentPage--; render(); } });
+    nextBtn.addEventListener('click', ()=>{ const tp=Math.max(1,Math.ceil(filtered.length/pageSize)); if(currentPage<tp){ currentPage++; render(); } });
+
+    applyFilters();
   }
 
-  // 3) headerless macro ICP fallback ("Conc. in Sample Units" with no header row)
-  if (/conc\.?\s*in\s*sample\s*units/.test(lowerName)){
-    const row0 = aoa[0]||[];
-    if (row0.length >= 5 && typeof row0[1] === 'number' && row0[1] > 100){
-      return {type:'icp', headerRow:-1, colMap:{id:1,Ca:2,K:3,Na:4,Mg:5}};
-    }
-  }
-
-  return null;
-}
-
-function renderSourcesList(){
-  const el = document.getElementById('sources-list');
-  el.innerHTML = state.sources.map((src, fi)=>{
-    const parts = src.sheets.map(sh=>{
-      const keys = Object.keys(sh.colMap).filter(k=>k!=='id');
-      return `${sh.type}(${keys.join(',')})`;
-    });
-    const okStatus = src.sheets.length>0;
-    return `<div class="file-chip">
-      <span class="name">${esc(src.filename)}</span>
-      <span class="status ${okStatus?'':'warn'}">${okStatus ? esc(parts.join(' · ')) : 'nenhum formato reconhecido'}</span>
-      <button data-fi="${fi}" class="remove-src" title="remover">×</button>
-    </div>`;
-  }).join('');
-  el.querySelectorAll('.remove-src').forEach(btn=>{
-    btn.onclick = ()=>{
-      state.sources.splice(parseInt(btn.dataset.fi),1);
-      renderSourcesList();
-      updateProcessButton();
-    };
-  });
-}
-
-function updateProcessButton(){
-  const ready = state.mainWB && state.mainHeaderRow>=0 && state.sources.some(s=>s.sheets.length>0);
-  document.getElementById('btn-process').disabled = !ready;
-}
-
-/* ---------------- PROCESS ---------------- */
-
-document.getElementById('btn-process').addEventListener('click', processAll);
-
-function buildSourceData(){
-  // key -> Map(id -> {value, file})
-  const data = {};
-  function put(key, id, value, filename){
-    if (value === null || value === undefined || value === '') return;
-    if (typeof value !== 'number') { value = parseFloat(value); if (isNaN(value)) return; }
-    if (!data[key]) data[key] = new Map();
-    if (!data[key].has(id)) data[key].set(id, {value, filename});
-  }
-  state.sources.forEach(src=>{
-    src.sheets.forEach(sh=>{
-      const start = sh.headerRow===-1 ? 0 : sh.headerRow+1;
-      for (let r=start; r<sh.aoa.length; r++){
-        const row = sh.aoa[r];
-        if (!row) continue;
-        const id = normId(row[sh.colMap.id]);
-        if (id===null) continue;
-        Object.keys(sh.colMap).forEach(k=>{
-          if (k==='id') return;
-          put(k, id, row[sh.colMap[k]], src.filename);
-        });
-      }
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=true);
+      document.getElementById('panel-'+btn.dataset.tab).hidden=false;
     });
   });
-  return data;
-}
 
-function processAll(){
-  const optNeg = document.getElementById('opt-neg').checked;
-  const optCuZn10 = document.getElementById('opt-cuzn10').checked;
-  const optFormulas = document.getElementById('opt-formulas').checked;
+  // ============================================================
+  // DOWNLOAD EXCEL (estilizado — cabeçalho verde, cores por severidade, autofiltro)
+  // ============================================================
+  const HEADER_FILL = {fgColor:{rgb:'1F4E3D'}};
+  const HEADER_FONT = {bold:true, color:{rgb:'FFFFFF'}, name:'Arial', sz:10};
+  const BODY_FONT = {name:'Arial', sz:10};
+  const THIN = {style:'thin', color:{rgb:'D9D9D9'}};
+  const THIN_BORDER = {top:THIN, bottom:THIN, left:THIN, right:THIN};
+  const SEVERITY_FILL = {
+    'EXTREMO': 'F8CBCB', 'MODERADO':'FDEBD0', 'LEVE':'FCF3CF', 'LEVE (MAD)':'FCF3CF',
+  };
 
-  const sourceData = buildSourceData();
-  const ws = state.mainWB.Sheets[state.mainSheetName];
-  const cm = state.mainColMap;
-  const hRow = state.mainHeaderRow;
-  const lastRow = state.mainLastRow;
-
-  const baseKeys = ['Ca','Mg','K','Na','S','Cu','Fe','Mn','Zn','B','P','phCaCl2','phAgua','Al','HAl'];
-  const filledCount = {}; baseKeys.forEach(k=>filledCount[k]=0);
-  let negZeroed = 0, skippedExisting = 0;
-  const mainIds = new Set();
-
-  function getCell(r, c){ return XLSX.utils.encode_cell({r,c}); }
-  function readVal(r,c){
-    const addr = getCell(r,c);
-    const cell = ws[addr];
-    return cell ? cell.v : undefined;
-  }
-  function writeVal(r,c,v){
-    const addr = getCell(r,c);
-    ws[addr] = {t:'n', v:v};
-    const ref = XLSX.utils.decode_range(ws['!ref']);
-    if (r > ref.e.r) ref.e.r = r;
-    if (c > ref.e.c) ref.e.c = c;
-    ws['!ref'] = XLSX.utils.encode_range(ref);
-  }
-  function writeFormula(r,c,f){
-    const addr = getCell(r,c);
-    ws[addr] = {t:'n', f:f};
-  }
-
-  // 1) base fill
-  for (let r=hRow+1; r<=lastRow; r++){
-    const labVal = readVal(r, cm['Lab']);
-    const id = normId(labVal);
-    if (id===null) continue;
-    mainIds.add(id);
-
-    baseKeys.forEach(key=>{
-      if (cm[key]===undefined) return;
-      const src = sourceData[key];
-      if (!src || !src.has(id)) return;
-      const existing = readVal(r, cm[key]);
-      if (existing !== undefined && existing !== null) { skippedExisting++; return; }
-      let v = src.get(id).value;
-      if ((key==='Cu' || key==='Zn') && optCuZn10) v = v*10;
-      if (optNeg && v < 0) { v = 0; negZeroed++; }
-      writeVal(r, cm[key], v);
-      filledCount[key]++;
+  function autoWidth(rows, columns){
+    return columns.map(c=>{
+      let max = c.label.length;
+      for(const r of rows){
+        const v = r[c.key];
+        const len = (v===null||v===undefined) ? 0 : String(v).length;
+        if(len>max) max=len;
+        if(max>45) { max=45; break; }
+      }
+      return {wch: Math.min(Math.max(max+2, 10), 45)};
     });
   }
 
-  // orphans: ids present in source but not in main
-  const orphans = {};
-  baseKeys.forEach(key=>{
-    if (!sourceData[key]) return;
-    const missing = [];
-    sourceData[key].forEach((val, id)=>{ if (!mainIds.has(id)) missing.push(id); });
-    if (missing.length) orphans[key] = missing;
-  });
+  function jsonToStyledSheet(rows, columns){
+    const header = columns.map(c=>c.label);
+    const aoa = [header, ...rows.map(r=>columns.map(c=>{
+      const v = r[c.key];
+      return (v===null||v===undefined) ? '' : v;
+    }))];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    if(rows.length===0) return ws;
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const sevColIdx = columns.findIndex(c=>c.key==='Severidade');
 
-  // 2) derived formulas
-  const formulaCounts = {};
-  if (optFormulas){
-    ['CaMg','T','V','CaCTC','MgCTC','KCTC','HAlCTC','SatAl','CaMgRatio','CaK','MgK'].forEach(k=>formulaCounts[k]=0);
-    for (let r=hRow+1; r<=lastRow; r++){
-      const has = k => cm[k]!==undefined && typeof readVal(r,cm[k])==='number';
-      const addr = k => getCell(r, cm[k]);
-
-      if (cm['CaMg']!==undefined && readVal(r,cm['CaMg'])==null && has('Ca') && has('Mg')){
-        writeFormula(r, cm['CaMg'], `${addr('Ca')}+${addr('Mg')}`);
-        formulaCounts['CaMg']++;
+    for(let c=range.s.c;c<=range.e.c;c++){
+      const addr = XLSX.utils.encode_cell({r:0,c});
+      if(ws[addr]) ws[addr].s = {font:HEADER_FONT, fill:HEADER_FILL, alignment:{horizontal:'center', vertical:'center', wrapText:true}, border:THIN_BORDER};
+    }
+    for(let r=1;r<=range.e.r;r++){
+      let fill=null;
+      if(sevColIdx>=0){
+        const sevAddr = XLSX.utils.encode_cell({r,c:sevColIdx});
+        const val = ws[sevAddr] ? ws[sevAddr].v : null;
+        fill = SEVERITY_FILL[val] || null;
       }
-
-      const haveSB = has('Ca') && has('Mg') && has('K') && has('Na');
-      if (cm['T']!==undefined && readVal(r,cm['T'])==null && haveSB && has('HAl')){
-        writeFormula(r, cm['T'], `${addr('Ca')}+${addr('Mg')}+${addr('K')}+${addr('Na')}+${addr('HAl')}`);
-        formulaCounts['T']++;
-      }
-      const tAddr = addr('T');
-      const tIsNum = cm['T']!==undefined && (typeof readVal(r,cm['T'])==='number' || (ws[tAddr] && ws[tAddr].f));
-
-      if (cm['V']!==undefined && readVal(r,cm['V'])==null && haveSB && tIsNum){
-        writeFormula(r, cm['V'], `IF(${tAddr}=0,"",100*(${addr('Ca')}+${addr('Mg')}+${addr('K')}+${addr('Na')})/${tAddr})`);
-        formulaCounts['V']++;
-      }
-      if (cm['CaCTC']!==undefined && readVal(r,cm['CaCTC'])==null && has('Ca') && tIsNum){
-        writeFormula(r, cm['CaCTC'], `IF(${tAddr}=0,"",100*${addr('Ca')}/${tAddr})`); formulaCounts['CaCTC']++;
-      }
-      if (cm['MgCTC']!==undefined && readVal(r,cm['MgCTC'])==null && has('Mg') && tIsNum){
-        writeFormula(r, cm['MgCTC'], `IF(${tAddr}=0,"",100*${addr('Mg')}/${tAddr})`); formulaCounts['MgCTC']++;
-      }
-      if (cm['KCTC']!==undefined && readVal(r,cm['KCTC'])==null && has('K') && tIsNum){
-        writeFormula(r, cm['KCTC'], `IF(${tAddr}=0,"",100*${addr('K')}/${tAddr})`); formulaCounts['KCTC']++;
-      }
-      if (cm['HAlCTC']!==undefined && readVal(r,cm['HAlCTC'])==null && has('HAl') && tIsNum){
-        writeFormula(r, cm['HAlCTC'], `IF(${tAddr}=0,"",100*${addr('HAl')}/${tAddr})`); formulaCounts['HAlCTC']++;
-      }
-      if (cm['SatAl']!==undefined && readVal(r,cm['SatAl'])==null && has('Al') && haveSB){
-        const denom = `(${addr('Ca')}+${addr('Mg')}+${addr('K')}+${addr('Na')}+${addr('Al')})`;
-        writeFormula(r, cm['SatAl'], `IF(${denom}=0,"",100*${addr('Al')}/${denom})`);
-        formulaCounts['SatAl']++;
-      }
-      if (cm['CaMgRatio']!==undefined && readVal(r,cm['CaMgRatio'])==null && has('Ca') && has('Mg')){
-        writeFormula(r, cm['CaMgRatio'], `IF(${addr('Mg')}=0,"",${addr('Ca')}/${addr('Mg')})`); formulaCounts['CaMgRatio']++;
-      }
-      if (cm['CaK']!==undefined && readVal(r,cm['CaK'])==null && has('Ca') && has('K')){
-        writeFormula(r, cm['CaK'], `IF(${addr('K')}=0,"",${addr('Ca')}/${addr('K')})`); formulaCounts['CaK']++;
-      }
-      if (cm['MgK']!==undefined && readVal(r,cm['MgK'])==null && has('Mg') && has('K')){
-        writeFormula(r, cm['MgK'], `IF(${addr('K')}=0,"",${addr('Mg')}/${addr('K')})`); formulaCounts['MgK']++;
+      for(let c=range.s.c;c<=range.e.c;c++){
+        const addr = XLSX.utils.encode_cell({r,c});
+        if(!ws[addr]) continue;
+        ws[addr].s = {font:BODY_FONT, border:THIN_BORDER, ...(fill?{fill:{fgColor:{rgb:fill}}}:{})};
       }
     }
+    ws['!autofilter'] = {ref: ws['!ref']};
+    ws['!cols'] = autoWidth(rows, columns);
+    return ws;
   }
 
-  renderReport(filledCount, negZeroed, skippedExisting, orphans, formulaCounts, optFormulas);
-  document.getElementById('btn-download').classList.remove('hidden');
-  document.getElementById('btn-download').onclick = downloadResult;
-}
+  downloadBtn.addEventListener('click', ()=>{
+    if(!result) return;
+    const wb = XLSX.utils.book_new();
 
-function renderReport(filledCount, negZeroed, skippedExisting, orphans, formulaCounts, optFormulas){
-  const totalFilled = Object.values(filledCount).reduce((a,b)=>a+b,0);
-  const stats = Object.entries(filledCount).filter(([,v])=>v>0)
-    .map(([k,v])=>`<div class="stat"><div class="n">${v}</div><div class="l">${k}</div></div>`).join('');
+    const metodologiaAoa = [
+      ['Análise de Outliers e Validação Agronômica — Laudos de Solo'],
+      [''],
+      ['1. Outliers estatísticos: IQR (Q1-2,0xIQR / Q3+2,0xIQR moderado; x4,0 extremo) por Cliente x Profundidade x Atributo (grupos com 5+ amostras), combinado com Z-score modificado por MAD (|Z|>4,0).'],
+      ['2. Coerência de Cálculo: testa se os números do laudo batem entre si (T=SB+H+Al, V%, Sat.Al%, frações da CTC, razões Ca/Mg, Ca/K, Mg/K, fator de conversão de K, valores negativos, delta pH).'],
+      ['3. Adequação Nutricional (Cerrado): testa se Mg, Ca, saturação de Mg e razão Ca/Mg estão na faixa agronomicamente adequada (Sousa & Lobato, 2002), independente da distribuição do lote. Também testa plausibilidade de micronutrientes mg/dm3 (B 0,1-3, Cu 0,1-3, Fe 1-500, Mn 1-100, Zn 0,1-3). Captura deficiências sistêmicas e valores implausíveis.'],
+      ['4. Inversão de Profundidade (aba própria, separada das inconsistências agronômicas): compara o valor reportado (não agregado) entre duas amostras do MESMO PONTO (mesmo Id) em profundidades diferentes, esperando 0-10 > 10-20 > 20-40. Aplicado somente a pH (CaCl2 e água), Ca, Mg, K (cmolc e NH4Cl), P (meh/res/rem) e T.'],
+      ['5. Diagnóstico de Causa Raiz: para outliers em atributos derivados (T, V%, Sat.Al%, frações da CTC, razões), classifica em Atributo primário / Possível erro de cálculo / Outlier herdado de componente / Outlier real de relação.'],
+      ['Nunca corrija um atributo derivado editando a célula diretamente — corrija sempre a variável primária e regere a derivada pela fórmula.'],
+      [''],
+      [`Gerado em: ${new Date().toLocaleString('pt-BR')}`],
+      [`Arquivos analisados: ${uploadedFiles.map(f=>f.name).join(', ')}`],
+    ];
+    const wsMeta = XLSX.utils.aoa_to_sheet(metodologiaAoa);
+    wsMeta['!cols'] = [{wch:110}];
+    if(wsMeta['A1']) wsMeta['A1'].s = {font:{bold:true, sz:13, color:{rgb:'1F4E3D'}, name:'Arial'}};
+    XLSX.utils.book_append_sheet(wb, wsMeta, 'Metodologia');
 
-  let log = `<span class="head">Preenchimento base</span>\n`;
-  log += `  total de células novas: <span class="ok">${totalFilled}</span>\n`;
-  log += `  negativos zerados: ${negZeroed}\n`;
-  log += `  já preenchidas (ignoradas): ${skippedExisting}\n`;
+    const resumoColumns = [
+      {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'N_amostras', label:'N Amostras'},
+      {key:'Profundidades', label:'Profundidades'}, {key:'N_outliers_estatisticos', label:'N Outliers Estatísticos'},
+      {key:'N_inconsist_calculo', label:'N Inconsist. de Cálculo'}, {key:'N_inadequacao_nutricional', label:'N Inadequação Nutricional (Cerrado)'},
+      {key:'N_inversao_profundidade', label:'N Inversão de Profundidade'}, {key:'Pct_outliers', label:'% Outliers/Total Checagens'},
+    ];
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.summary, resumoColumns), 'Resumo_por_Cliente');
 
-  const orphanKeys = Object.keys(orphans);
-  if (orphanKeys.length){
-    log += `\n<span class="warn">Atenção — IDs do laudo sem linha correspondente na planilha principal:</span>\n`;
-    orphanKeys.forEach(k=>{
-      log += `  ${k}: ${orphans[k].length} id(s) — ${orphans[k].slice(0,8).join(', ')}${orphans[k].length>8?', …':''}\n`;
-    });
-  }
+    const outColumns = [
+      {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Talhao', label:'Talhao'}, {key:'Fazenda', label:'Fazenda'},
+      {key:'Profundidade', label:'Profundidade'}, {key:'Id_Amostra', label:'Id_Amostra'}, {key:'Lab', label:'Lab'},
+      {key:'Atributo', label:'Atributo'}, {key:'Valor', label:'Valor'}, {key:'Mediana_Grupo', label:'Mediana_Grupo'},
+      {key:'Media_Profundidade', label:'Media_Profundidade'}, {key:'Severidade', label:'Severidade'},
+      {key:'Diagnostico_Causa_Raiz', label:'Diagnostico_Causa_Raiz'},
+    ];
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.outliers, outColumns), 'Outliers_Estatisticos');
 
-  if (optFormulas){
-    const totalF = Object.values(formulaCounts).reduce((a,b)=>a+b,0);
-    log += `\n<span class="head">Relações calculadas (fórmula)</span>\n`;
-    log += `  total: <span class="ok">${totalF}</span> células\n`;
-    Object.entries(formulaCounts).filter(([,v])=>v>0).forEach(([k,v])=>{ log += `  ${k}: ${v}\n`; });
-  }
+    const flagColumns = [
+      {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Talhao', label:'Talhao'}, {key:'Fazenda', label:'Fazenda'},
+      {key:'Profundidade', label:'Profundidade'}, {key:'Id_Amostra', label:'Id_Amostra'}, {key:'Lab', label:'Lab'},
+      {key:'Atributo', label:'Atributo'}, {key:'Checagem', label:'Checagem'},
+      {key:'Valor_Reportado', label:'Valor_Reportado'}, {key:'Valor_Esperado_Calculado', label:'Valor_Esperado_Calculado'},
+      {key:'Mediana_Grupo', label:'Mediana_Grupo'}, {key:'Media_Profundidade', label:'Media_Profundidade'},
+      {key:'Severidade', label:'Severidade'},
+    ];
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.flags, flagColumns), 'Inconsistencias_Agronomicas');
 
-  document.getElementById('report').innerHTML =
-    `<div class="summary-grid">${stats}</div><div class="log">${log}</div>`;
-}
+    const profColumns = [
+      {key:'Cliente', label:'Cliente'}, {key:'Lote', label:'Lote'}, {key:'Atributo', label:'Atributo'},
+      {key:'Profundidade', label:'Profundidades_Comparadas'}, {key:'Id', label:'Id'},
+      {key:'Lab_Raso', label:'Lab_Raso'}, {key:'Valor_Raso', label:'Valor_Raso'},
+      {key:'Lab_Fundo', label:'Lab_Fundo'}, {key:'Valor_Fundo', label:'Valor_Fundo'},
+      {key:'Valor_Esperado_Calculado', label:'Esperado'}, {key:'Severidade', label:'Severidade'},
+    ];
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.depthFlags, profColumns), 'Inversao_Profundidade');
 
-function downloadResult(){
-  const outName = 'planilha-principal-preenchida.xlsx';
-  XLSX.writeFile(state.mainWB, outName, {bookType:'xlsx'});
-}
+    const dadosColumns = ['Arquivo','Nome_Cliente','Lote','Talhao','Fazenda','Profundidade','Id','Lab',...result.activeAttrs]
+      .map(k=>({key:k, label:k}));
+    XLSX.utils.book_append_sheet(wb, jsonToStyledSheet(result.allRows, dadosColumns), 'Dados_Consolidados');
+
+    XLSX.writeFile(wb, 'Analise_Outliers_Validacao_Agronomica.xlsx');
+  });
+
+})();
 </script>
 </body>
 </html>
