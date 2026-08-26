@@ -1,4 +1,4 @@
-# Horizonte — Consolidador de Laudos de Solo
+# Horizonte — Consolidador de Laudos de Solo (VERIFICAÇÃO DE ERROS)
 
 App estático (HTML + JS puro, sem backend) que roda inteiramente no navegador.
 Nenhum arquivo enviado pelo usuário sai do computador dele — não há upload para servidor.
